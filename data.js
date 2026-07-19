@@ -9,41 +9,14 @@ var DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
 var TASK_CATS = ["Finances","Errands","Admin","Health","Social","Study","Meal Prep","Car & Transport","Home","Family","Work","Self-care","Shopping","Other"];
 
-var SUBJECTS = {
-  "WIA&B":       "WORK IN ACCOUNTING & BOOKKEEPING INDUSTRY",
-  "POB":         "PREPARE OPERATIONAL BUDGETS",
-  "BAS/IAS":     "BAS/IAS",
-  "FinStmts NRE":"PREPARE FINANCIAL STATEMENTS FOR NON-REPORTING ENTITIES",
-  "Payroll":     "ESTABLISH & MAINTAIN PAYROLL SYSTEMS",
-  "PFR":         "PREPARE FINANCIAL REPORTS",
-  "Law":         "LAW"
-};
+// Empty — Maya populates her own subjects (or via the Gemini importer in the Uni section).
+var SUBJECTS = {};
 
-var SC = {
-  "WIA&B":       "#BA7517",
-  "POB":         "#D85A30",
-  "BAS/IAS":     "#7F77DD",
-  "FinStmts NRE":"#D4537E",
-  "Payroll":     "#378ADD",
-  "PFR":         "#1D9E75",
-  "Law":         "#639922"
-};
+var SC = {};
 
 // ── Semester assessments ──────────────────────────────────────────────────────
-// Cleared — old TAFE semester 1 2026 assessments are complete.
-// Re-populate via Gemini importer (Uni → Import Syllabus) when diploma starts.
-// Also update SUBJECTS and SC above to match diploma subject codes.
+// Populate via Gemini importer (Uni → Import Syllabus) or the Add Assessment modal.
 var SYLLABUS_ASSESSMENTS = [];
-
-// ── Reflection questions ──────────────────────────────────────────────────────
-var REFL_QS = [
-  "Which subject or concept felt most challenging this week? What specifically made it difficult?",
-  "What work task or project did you struggle with most? What would help you succeed with it?",
-  "How consistent were you with exercise and nutrition this week? What got in the way?",
-  "How well did you balance study/work with personal relationships? What felt neglected?",
-  "What's one area you want to improve next week? What's one win from this week worth celebrating?"
-];
-var REFL_LABELS = ["Academic","Work","Health","Balance","Growth & Wins"];
 
 // ── Weather code lookup (Open-Meteo WMO codes) ────────────────────────────────
 var WX_MAP = {

@@ -28,10 +28,10 @@ const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
 };
 
 const T={bg:"#0a0a0a",bg2:"rgba(225,234,255,0.07)",bg3:"rgba(225,234,255,0.04)",border:"rgba(255,255,255,0.10)",border2:"rgba(255,255,255,0.16)",text:"#e6ecf5",text2:"#9aa2b2",text3:"rgba(255,255,255,0.30)",accent:"#5b8cff",accentBg:"rgba(91,140,255,0.15)",danger:"#ff6b6b",dangerBg:"rgba(255,107,107,0.15)",success:"#69f0ae",successBg:"rgba(105,240,174,0.15)",warn:"#ffd166",warnBg:"rgba(255,209,102,0.15)",orange:"#ff9a3c",orangeBg:"rgba(255,154,60,0.15)"};
-// DAYS, TASK_CATS, SUBJECTS, SC, SYLLABUS_ASSESSMENTS, REFL_QS, REFL_LABELS, WX_MAP, WX_DAYS → data.js
+// DAYS, TASK_CATS, SUBJECTS, SC, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
 
 // ── Navigation glyphs — consistent stroke-based line icons (replaces emoji) ──
-const NAV_PAGES=["Dashboard","Uni","Work","Gym","Personal","Finance","Invest","Journal","Boardroom","Projects","Shopping"];
+const NAV_PAGES=["Dashboard","Uni","Personal","Finance","Shopping"];
 function NavGlyph(props){
   const n=props.name;const s=props.size||18;
   const a={width:s,height:s,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:props.sw||1.7,strokeLinecap:"round",strokeLinejoin:"round"};
@@ -128,29 +128,13 @@ const cardShadowSoft="0 10px 26px rgba(0,0,0,0.44),inset 0 1px 0 rgba(255,255,25
 
 const INIT={
   uni:{subjects:Object.keys(SUBJECTS).map(function(k,i){return{id:i+1,name:k,progress:0};}),completedEvents:[],assessments:SYLLABUS_ASSESSMENTS.map(function(a){return{...a};})},
-  gym:{
-    exercises:[],
-    bodyWeight:[],
-    lastBWWeek:null,
-    rotation:[
-      {id:1,name:"Push Day",focus:"Chest, shoulders, triceps"},
-      {id:2,name:"Pull Day",focus:"Back, biceps"},
-      {id:3,name:"Legs — Hamstring Focus",focus:"Hamstrings, glutes, calves"},
-      {id:4,name:"Upper Day",focus:"Full upper body"},
-      {id:5,name:"Legs — Quad Focus",focus:"Quads, glutes, calves"},
-    ],
-    rotIdx:0,
-    workouts:[],
-  },
   personal:{
     tasks:[],
     archived:[],
   },
-  docs:[],
-  reflections:[],
   finance:{
     financeVersion:2,
-    sources:[{id:1,name:"GoTab (Rippling)",amount:0},{id:2,name:"Jobseeker",amount:0},{id:3,name:"",amount:0}],
+    sources:[{id:1,name:"Casual role",amount:0}],
     monthlyBudget:0,
     monthlyIncome:{},
     recurringTemplates:[],
@@ -158,24 +142,6 @@ const INIT={
     expenses:[],
     hourlyRate:0
   },
-  invest:{
-    watchlist:[{symbol:"AAPL"},{symbol:"MSFT"},{symbol:"NVDA"}],
-    holdings:[]
-  },
-  work:{
-    hourlyRate:0,
-    payCycleDay:1,
-    goals:[
-      {id:"g2",label:"Pay target",target:800,unit:"$"},
-      {id:"g3",label:"Tasks logged",target:20,unit:" tasks"}
-    ],
-    shiftLogs:{},
-    progressiveSince:"",
-    attendanceMigrated:false,
-    taskLog:[],
-    focusGoals:[]
-  },
-  projects:[],
   shopping:[],
 };
 
@@ -199,29 +165,19 @@ function reconcileAssessments(saved,defaults){
 
 // Merge cloud/localStorage data with INIT defaults so no field is ever undefined
 function mergeWithDefaults(cloud){
-  if(!cloud||typeof cloud!=="object")return{...INIT,reflections:SEED_REFL};
-  var g=cloud.gym||{};var p=cloud.personal||{};var u=cloud.uni||{};
+  if(!cloud||typeof cloud!=="object")return{...INIT};
+  var p=cloud.personal||{};var u=cloud.uni||{};
   return{
     ...INIT,...cloud,
     personal:{...INIT.personal,...p,
       tasks:Array.isArray(p.tasks)?p.tasks:(INIT.personal.tasks||[]),
       archived:Array.isArray(p.archived)?p.archived:[],
     },
-    gym:{...INIT.gym,...g,
-      exercises:Array.isArray(g.exercises)?g.exercises:INIT.gym.exercises,
-      bodyWeight:Array.isArray(g.bodyWeight)?g.bodyWeight:[],
-      workouts:Array.isArray(g.workouts)?g.workouts:[],
-      rotation:Array.isArray(g.rotation)?g.rotation:INIT.gym.rotation,
-      rotIdx:typeof g.rotIdx==="number"?g.rotIdx:0,
-    },
     uni:{...INIT.uni,...u,
       subjects:Array.isArray(u.subjects)?u.subjects:INIT.uni.subjects,
       completedEvents:Array.isArray(u.completedEvents)?u.completedEvents:[],
       assessments:Array.isArray(u.assessments)&&u.assessments.length>0?reconcileAssessments(u.assessments,SYLLABUS_ASSESSMENTS):SYLLABUS_ASSESSMENTS.map(function(a){return{...a};}),
     },
-    work:(function(){var w=cloud.work||{};return{...INIT.work,...w,hourlyRate:Number(w.hourlyRate||(cloud.finance&&cloud.finance.hourlyRate)||0),payCycleDay:Number(w.payCycleDay||cloud.payCycleDay||1),goals:Array.isArray(w.goals)?w.goals:INIT.work.goals,shiftLogs:(w.shiftLogs&&typeof w.shiftLogs==="object")?w.shiftLogs:{},progressiveSince:w.progressiveSince||"",attendanceMigrated:!!w.attendanceMigrated,taskLog:Array.isArray(w.taskLog)?w.taskLog:[],focusGoals:Array.isArray(w.focusGoals)?w.focusGoals:[]};}()),
-    reflections:(Array.isArray(cloud.reflections)&&cloud.reflections.length>0)?cloud.reflections:SEED_REFL,
-    projects:Array.isArray(cloud.projects)?cloud.projects:[],
     shopping:Array.isArray(cloud.shopping)?cloud.shopping:[],
   };
 }
@@ -231,17 +187,14 @@ function mergeWithDefaults(cloud){
 function isLikelySeedState(d){
   if(!d||typeof d!=="object")return true;
   var n=function(arr){return Array.isArray(arr)?arr.length:0;};
-  return n(d.reflections)===0
-      && n(d.personal&&d.personal.tasks)===0
+  return n(d.personal&&d.personal.tasks)===0
       && n(d.personal&&d.personal.archived)===0
-      && n(d.gym&&d.gym.exercises)===0
-      && n(d.gym&&d.gym.workouts)===0
-      && n(d.gym&&d.gym.bodyWeight)===0
       && n(d.finance&&d.finance.expenses)===0
+      && n(d.finance&&d.finance.recurringTemplates)===0
       && n(d.uni&&d.uni.completedEvents)===0
-      && n(d.projects)===0
-      && n(d.shopping)===0
-      && n(d.docs)===0;
+      && n(d.uni&&d.uni.subjects)===0
+      && n(d.uni&&d.uni.assessments)===0
+      && n(d.shopping)===0;
 }
 function localDateStr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function todayStr(){return localDateStr(new Date());}
@@ -253,85 +206,10 @@ function toMins(s){const parts=(s||"0:00").split(":");return parseInt(parts[0])*
 function parseTimes(t){if(!t)return{start:480,end:540};const norm=t.replace(/[–-]/g,"|");const parts=norm.split("|");return{start:toMins(parts[0].trim()),end:toMins(parts[1].trim())};}
 function getWeekDates(ref){const now=ref||new Date();const dow=now.getDay();const off=dow===0?-6:1-dow;return DAYS.map(function(_,i){const d=new Date(now);d.setDate(now.getDate()+off+i);return d;});}
 function dStr(d){return localDateStr(d);}
-function shiftPay(timeStr){if(!timeStr)return null;const t=parseTimes(timeStr);const CUT=19*60;let norm=0,pen=0;for(let m=t.start;m<t.end;m++){m<CUT?norm++:pen++;}return{normalHrs:+(norm/60).toFixed(2),penaltyHrs:+(pen/60).toFixed(2),totalEquiv:+(norm/60+pen/60*1.5).toFixed(2)};}
 function taskUrg(t){if(t.done)return"done";const od=t.due?daysBetween(t.due)*-1:0;const ref=t.editedAt||t.addedAt||todayStr();const age=Math.floor((new Date()-new Date(ref))/864e5);if(od>7)return"red";if(od>3)return"yellow";if(od>0)return"orange";if(age>7)return"yellow";return t.priority==="urgent"?"urgent":"normal";}
 const TUC={red:T.danger,yellow:T.warn,orange:T.orange,urgent:T.danger,normal:T.text2,done:T.success};
 function taskLabel(t){if(t.done)return"done";const od=t.due?daysBetween(t.due)*-1:0;const ref=t.editedAt||t.addedAt||todayStr();const age=Math.floor((new Date()-new Date(ref))/864e5);if(od>0)return od+"d overdue";if(age>7)return"untouched "+age+"d";if(t.due)return"due "+fmtDate(t.due);return"";}
 
-const SEED_REFL=[];
-function analyzeReflectionFallback(answers,history){
-  const allText=answers.map(function(a){return a.a;}).join(" ").toLowerCase();
-  const NEG=["overwhelm","stressed","stress","anxious","anxiety","tired","exhaust","frustrat","struggl","difficult","hard","fail","behind","worr","drain","burnout","burnt out","can't","couldn't","unable","avoid","procrastinat","miss","forgot","lonely","isolat","depress","hopeless","unmotivated","no motivation","falling behind"];
-  const POS=["great","well","good","happy","proud","confident","motivat","focused","achiev","succeed","managed","improv","progress","excited","grateful","calm","balanced","productive","consistent","win","celebrat","better","strong","growth","learn","breakthrough","clarity","clear"];
-  const PERF=["perfect","not good enough","should have","could have","disappoint","let myself down","not where","behind schedule","should be","wasn't enough","fell short","not enough","never enough"];
-  const BURNOUT=["exhaust","burnt out","burnout","drain","can't keep","too much","overwhelming","no energy","so tired","no motivation","running on empty","barely"];
-  const GROWTH=["learn","improv","trying","working on","getting better","progress","develop","growing","want to improve","next week","work on","focus on"];
-  const AON=["always","never","everything","nothing","complete failure","totally","all the time","every time","impossible","worst"];
-  function countHits(text,kws){return kws.filter(function(k){return text.indexOf(k)!==-1;}).length;}
-  const neg=countHits(allText,NEG);const pos=countHits(allText,POS);const perf=countHits(allText,PERF);const burn=countHits(allText,BURNOUT);const growth=countHits(allText,GROWTH);const aon=countHits(allText,AON);
-  const sentScore=Math.max(-1,Math.min(1,(pos-neg)/6));
-  let emotionalState;
-  if(sentScore>=0.5)emotionalState="Positive — feeling capable and progressing";
-  else if(sentScore>=0.1)emotionalState="Cautiously optimistic — mixed but moving forward";
-  else if(sentScore>=-0.1)emotionalState="Neutral — steady but not thriving";
-  else if(sentScore>=-0.4)emotionalState="Stressed — carrying notable tension this week";
-  else emotionalState="Depleted — significant strain detected";
-  const patterns=[];
-  if(burn>=2)patterns.push("burnout_risk");
-  if(perf>=2)patterns.push("perfectionism");
-  if(aon>=2)patterns.push("all_or_nothing");
-  if(growth>=2)patterns.push("growth_mindset");
-  if(neg>pos*1.5)patterns.push("high_stress");
-  if(pos>neg*2)patterns.push("resilient_week");
-  const qScores=answers.map(function(a){const t=a.a.toLowerCase();return countHits(t,POS)-countHits(t,NEG);});
-  const worstIdx=qScores.indexOf(Math.min.apply(null,qScores));
-  const bestIdx=qScores.indexOf(Math.max.apply(null,qScores));
-  const areas=["your academic load","your work situation","your physical health habits","your work-life balance","your personal growth direction"];
-  let dominantPattern;
-  if(patterns.indexOf("burnout_risk")!==-1)dominantPattern="Burnout risk — energy reserves running low";
-  else if(patterns.indexOf("perfectionism")!==-1)dominantPattern="Perfectionist pressure — very high internal standards";
-  else if(patterns.indexOf("high_stress")!==-1)dominantPattern="High stress load — multiple areas feeling stretched";
-  else if(patterns.indexOf("all_or_nothing")!==-1)dominantPattern="All-or-nothing thinking — seeing things in extremes";
-  else if(patterns.indexOf("growth_mindset")!==-1)dominantPattern="Growth orientation — approaching challenges with curiosity";
-  else if(patterns.indexOf("resilient_week")!==-1)dominantPattern="Resilient week — navigating challenges effectively";
-  else dominantPattern="Steady week — maintaining baseline without major spikes";
-  let rootIssue;
-  if(worstIdx>=0&&qScores[worstIdx]<0){rootIssue="Strongest friction in "+areas[worstIdx];if(patterns.indexOf("perfectionism")!==-1)rootIssue+=" — possibly amplified by perfectionist expectations";else if(patterns.indexOf("all_or_nothing")!==-1)rootIssue+=" — all-or-nothing framing may be intensifying this";}
-  else{rootIssue=bestIdx>=0?"Strongest momentum in "+areas[bestIdx]:"No single dominant friction point this week";}
-  let insight;
-  if(patterns.indexOf("burnout_risk")!==-1)insight="Your language this week signals depletion across multiple areas. Burnout doesn't arrive suddenly — it builds through sustained output without adequate recovery. The fact that you're recognising it is the first and most important step. Your nervous system is asking for genuine rest, not just less work.";
-  else if(patterns.indexOf("perfectionism")!==-1)insight="There's a pattern of measuring your efforts against an ideal rather than a realistic baseline. Perfectionism often masquerades as high standards but functions as a stress amplifier — raising the bar each time you clear it. Progress over perfection is a skill worth practising deliberately this week.";
-  else if(patterns.indexOf("all_or_nothing")!==-1)insight="Your language this week leans toward absolutes (always/never/everything/nothing). This thinking pattern amplifies difficulty — one missed session becomes 'failing at fitness,' one hard day becomes 'a terrible week.' The reality almost always sits in the grey zone.";
-  else if(patterns.indexOf("high_stress")!==-1)insight="Multiple domains felt strained simultaneously this week. When stress shows up across academic, physical, and relational areas at once, it usually signals that recovery mechanisms need attention — sleep quality, micro-breaks, and brief transitions between tasks often matter more than you'd expect.";
-  else if(patterns.indexOf("growth_mindset")!==-1)insight="You approached challenges this week with curiosity rather than rigidity — looking at what to improve rather than cataloguing what went wrong. That orientation is a genuine psychological strength. It's the difference between feedback as information and feedback as verdict.";
-  else if(sentScore>=0.3)insight="This was a strong week. Take a moment to notice what conditions made that possible — specific habits, environments, or mindsets. Understanding what works is as valuable as diagnosing what doesn't, and most people skip this step.";
-  else insight="A stable week — not dramatic in either direction. These plateau periods are where consistent habits quietly build the foundations for future momentum. The absence of visible progress doesn't mean nothing is moving.";
-  let recommendation;
-  if(patterns.indexOf("burnout_risk")!==-1)recommendation="Prioritise one genuinely restorative activity this week — not productive rest, actual rest. Protect one block of time with no output requirement. Even 90 minutes of complete disconnection can meaningfully reset your baseline.";
-  else if(patterns.indexOf("perfectionism")!==-1)recommendation="Before your next major task, decide in advance what 'good enough' looks like and aim for that deliberately. Notice the difference in energy expenditure versus your usual standard.";
-  else if(patterns.indexOf("all_or_nothing")!==-1)recommendation="When you notice absolute language in your own thinking, pause and find one counter-example. One exception breaks the rule and restructures the framing entirely.";
-  else if(patterns.indexOf("high_stress")!==-1)recommendation="Identify the single highest-leverage action that would reduce your stress load most — not the most urgent task, but the one whose completion creates the most breathing room — and do that one first this week.";
-  else if(patterns.indexOf("growth_mindset")!==-1)recommendation="Channel this week's momentum into one specific commitment: pick the area with the most untapped potential from your reflection and schedule a deliberate block of time for it.";
-  else recommendation="Note down what made this week manageable — two or three specific conditions that were present. Keep these as a reference point when harder weeks arrive.";
-  let patternHistory="First reflection — patterns will emerge as you keep logging each week.";
-  if(history&&history.length>=2){
-    const prev=history.slice(-5);
-    const prevTexts=prev.map(function(r){return(r.answers||[]).map(function(a){return(a.a||a.answer||"");}).join(" ").toLowerCase();});
-    const stressWeeks=prevTexts.filter(function(t){return countHits(t,NEG)>countHits(t,POS);}).length;
-    const prevPats=[].concat.apply([],history.slice(-4).filter(function(r){return r.analysis&&r.analysis.detectedPatterns;}).map(function(r){return r.analysis.detectedPatterns;}));
-    const burnCount=prevPats.filter(function(p){return p==="burnout_risk";}).length;
-    const perfCount=prevPats.filter(function(p){return p==="perfectionism";}).length;
-    const stressCount=prevPats.filter(function(p){return p==="high_stress";}).length;
-    const total=prev.length;
-    if(burnCount>=2)patternHistory="Burnout risk has appeared in "+burnCount+" of your last "+Math.min(4,history.length)+" reflections. This is a recurring pattern that warrants real attention, not just a harder push.";
-    else if(perfCount>=2)patternHistory="Perfectionism has surfaced in "+perfCount+" of your last "+Math.min(4,history.length)+" reflections — a consistent internal pressure source rather than a one-off response.";
-    else if(stressCount>=2)patternHistory="High stress has been flagged in "+stressCount+" recent reflections. Worth asking: is this situational (exam period, busy work stretch) or a longer pattern?";
-    else if(stressWeeks>=Math.ceil(total*0.7))patternHistory="Stress has dominated "+stressWeeks+" of your last "+total+" reflections. Worth asking: is this environment, workload, or an internal pattern?";
-    else if(stressWeeks===0)patternHistory="Consistently positive tone across your last "+total+" reflections — you're tracking a meaningful stretch of stability and growth.";
-    else patternHistory="Mixed weeks across your last "+total+" reflections ("+stressWeeks+" higher-stress, "+(total-stressWeeks)+" more positive). No single dominant pattern yet — keep logging for clearer trends.";
-  } else if(history&&history.length===1){patternHistory="Second reflection logged. One more week of data needed before cross-week patterns can be identified.";}
-  return{emotionalState,dominantPattern,rootIssue,insight,recommendation,patternHistory,sentimentScore:sentScore,detectedPatterns:patterns,sentColor:sentScore>=0.1?"#69f0ae":sentScore<=-0.1?"#ff6b6b":"#ffd166",sentBg:sentScore>=0.1?"rgba(105,240,174,0.06)":sentScore<=-0.1?"rgba(255,107,107,0.06)":"rgba(255,209,102,0.06)",sentBorder:sentScore>=0.1?"rgba(105,240,174,0.25)":sentScore<=-0.1?"rgba(255,107,107,0.25)":"rgba(255,209,102,0.25)"};
-}
 
 // ── Assessment detection (module-level so generateCheckinFallback can use it) ─
 const DEFINITE_ASSESS_MARKERS=["🔴","🔵","SUPERVISED ASSESSMENT","assessment due","submission due","submit by","due date","AT1 due","AT2 due","AT3 due","AT4 due","AT5 due"];
@@ -349,41 +227,6 @@ function isAssessmentEvent(ev){
   if(ASSESS_KEYWORDS.some(function(k){return combinedLower.includes(k.toLowerCase());}))return true;
   return false;
 }
-function isGoTabEvent(ev){
-  return !ev.allDay&&ev.time&&ev.time!=="All day"&&(
-    (ev.calName&&(ev.calName.toLowerCase().includes("gotab")||ev.calName.toLowerCase().includes("jayden.pineda")))||
-    (ev._email&&ev._email.toLowerCase().includes("gotab"))||
-    (ev.title&&(ev.title.toLowerCase().includes("gotab")||ev.title.toLowerCase().includes("shift")))
-  );
-}
-// Stable per-shift key so two shifts on the SAME day don't collide in shiftLogs/expanded state.
-function shiftKey(ev){return (ev&&ev.id!=null)?String(ev.id):((ev&&ev.date||"")+"|"+(ev&&ev.time||""));}
-// Classify a work-calendar event: payable shift, paid meeting (highlighted differently), or ignored.
-// Rules by day+time (Australia local): Sat 7–8am = ignore (never attended/unpaid);
-// Tue 2:00pm & Fri 11:00am = recurring paid meeting; everything else = shift.
-function classifyWorkEvent(ev){
-  if(!ev||!ev.date||!ev.time)return"shift";
-  var dow=new Date(ev.date+"T12:00:00").getDay();
-  var t=parseTimes(ev.time);
-  function near(v,target){return Math.abs(v-target)<=10;}
-  if(dow===6&&near(t.start,7*60))return"ignore";   // Saturday 7am event
-  if(dow===2&&near(t.start,14*60))return"meeting";  // Tuesday 2:00pm
-  if(dow===5&&near(t.start,11*60))return"meeting";  // Friday 11:00am
-  return"shift";
-}
-// Shared attendance predicate (used by Work + Finance). A shift/meeting counts toward REAL pay
-// only when actually worked/attended: shifts when marked worked or (legacy) before the cutoff;
-// meetings only when explicitly marked attended.
-function workEntryFor(ev,shiftLogs){return (shiftLogs&&(shiftLogs[shiftKey(ev)]||shiftLogs[ev.date]))||{};}
-function isWorkEventCounted(ev,shiftLogs,progressiveSince){
-  var kind=classifyWorkEvent(ev);
-  if(kind==="ignore")return false;
-  var e=workEntryFor(ev,shiftLogs);
-  if(kind==="meeting")return e.attended===true;
-  if(e.attended===true)return true;
-  if(e.attended===false)return false;
-  return progressiveSince?ev.date<progressiveSince:true;
-}
 
 function dedupeEvents(evs){
   var seen=new Map();
@@ -395,65 +238,6 @@ function dedupeEvents(evs){
   for(var i=0;i<sorted.length;i++){var ev=sorted[i];var key=(ev.title||"")+"||"+(ev.date||"")+"||"+(ev.time||"");if(!seen.has(key))seen.set(key,ev);}
   return Array.from(seen.values());
 }
-// ── Rule-based check-in (fallback) ────────────────────────────────────────
-function generateCheckinFallback(data){
-  const blocks=[];
-  const overdue=data.personal.tasks.filter(function(t){return !t.done&&t.due&&daysBetween(t.due)<0;});
-  const urgent=data.personal.tasks.filter(function(t){return !t.done&&t.priority==="urgent"&&t.due&&daysBetween(t.due)>=0;});
-  const gymRot=data.gym.rotation||[];
-  const rotLen=gymRot.length>0?gymRot.length:1;
-  const nextSess=gymRot.length>0?gymRot[(data.gym.rotIdx||0)%rotLen]:null;
-
-  // Schedule block from cached Google Calendar events
-  var cachedEvs=[];try{var ce=localStorage.getItem('__gcal_events__');if(ce)cachedEvs=JSON.parse(ce);}catch(_){}
-  cachedEvs=dedupeEvents(cachedEvs);
-  // tmrFree: true if tomorrow has no timed events
-  const tmrDate=new Date(Date.now()+864e5);
-  const tmrStr=dStr(tmrDate);
-  const tmrEvs=cachedEvs.filter(function(ev){return ev.date===tmrStr&&!ev.allDay;});
-  const tmrFree=tmrEvs.length===0;
-  // soon: assessment events in the next 4 days — uses shared isAssessmentEvent (checks description too)
-  const soon=cachedEvs.filter(function(ev){var d=daysBetween(ev.date);return d>=0&&d<=4&&isAssessmentEvent(ev);});
-  const tToday=cachedEvs.filter(function(ev){return ev.date===todayStr()&&!ev.allDay;});
-  let schedLines=[];
-  if(tToday.length>0){schedLines=tToday.map(function(ev){var s=ev.title+(ev.time?" "+ev.time:"");if(ev.description)s+=" ["+ev.description.slice(0,80)+"]";return s;});}
-  else{schedLines.push("No events found in Google Calendar for today.");}
-  blocks.push({header:"Today's Schedule",items:schedLines});
-
-  // Tasks block
-  if(overdue.length>0||urgent.length>0){
-    const lines=[];
-    overdue.forEach(function(t){lines.push(t.name+" is "+Math.abs(daysBetween(t.due))+"d overdue — worth sorting today.");});
-    urgent.forEach(function(t){lines.push(t.name+" is due "+fmtDate(t.due)+" — don't leave it too late.");});
-    blocks.push({header:"Tasks",items:lines});
-  }
-
-  // Suggestion block
-  if(tmrFree){
-    const pending=data.personal.tasks.filter(function(t){return !t.done;});
-    if(pending.length>0){
-      blocks.push({header:"Suggestion",items:["Tomorrow looks free — good window to knock off "+pending[0].name+(pending.length>1?" or "+pending[1].name:"")+"."+(nextSess?" Could also fit in your "+nextSess.name+"!":"")]});
-    } else {
-      blocks.push({header:"Suggestion",items:["Tomorrow is free — great chance to get ahead on study or hit the gym"+(nextSess?" ("+nextSess.name+" is up next).":".")]}); 
-    }
-  } else if(nextSess){
-    blocks.push({header:"Suggestion",items:["Next gym session is "+nextSess.name+" ("+nextSess.focus+"). Pre-fill your weights on the dashboard before you go."]});
-  }
-
-  // Question block
-  if(soon.length>0){
-    blocks.push({header:"Check-in",items:["What's the first assessment you're going to put time into today, Jayden?"]});
-  } else if(overdue.length>0){
-    blocks.push({header:"Check-in",items:["Which overdue task are you clearing first today?"]});
-  } else {
-    blocks.push({header:"Check-in",items:["What's the one thing you want to have done by end of day?"]});
-  }
-
-  return blocks;
-}
-
-// AI functions are provided by OllamaService (ollama-service.js)
-// which tries Gemini first, then falls back to local rule-based logic.
 
 function renderMd(text){
   if(!text)return null;
@@ -493,21 +277,6 @@ function renderMd(text){
   });
   flushList();
   return elements;
-}
-
-function Sparkline(props){
-  const data=props.data||[];const color=props.color||T.accent;const w=props.width||220;const h=props.height||48;
-  if(data.length<2)return React.createElement("div",{style:{fontSize:11,color:T.text3,padding:"8px 0"}},"Log more entries to see trend");
-  const vals=data.map(function(d){return d.weight;});
-  const mn=Math.min.apply(null,vals)-1;const mx=Math.max.apply(null,vals)+1;const range=mx-mn;
-  const pts=vals.map(function(v,i){return((i/(vals.length-1))*w)+","+(h-((v-mn)/range)*h);}).join(" ");
-  return React.createElement("div",{style:{position:"relative",marginBottom:4}},
-    React.createElement("svg",{width:w,height:h,style:{overflow:"visible",display:"block"}},
-      React.createElement("polyline",{points:pts,fill:"none",stroke:color,strokeWidth:"1.5",strokeLinejoin:"round"}),
-      vals.map(function(v,i){const x=(i/(vals.length-1))*w;const y=h-((v-mn)/range)*h;return React.createElement("circle",{key:i,cx:x,cy:y,r:"2.5",fill:color});})
-    ),
-    React.createElement("div",{style:{position:"absolute",right:0,top:0,fontSize:11,fontWeight:700,color:color}},vals[vals.length-1]+"kg")
-  );
 }
 
 function useIsMob(){const [m,setM]=useState(typeof window!=="undefined"&&window.innerWidth<768);useEffect(function(){function h(){setM(window.innerWidth<768);}window.addEventListener("resize",h);return function(){window.removeEventListener("resize",h);};},[]);return m;}
@@ -694,357 +463,7 @@ function WeatherWidget(props){
   );
 }
 
-function GymSection(props){
-  const gymData=props.gymData;const onAddEx=props.onAddEx;const onLogW=props.onLogW;const onSave=props.onSave;const onUpdateRot=props.onUpdateRot;const onDeleteBW=props.onDeleteBW;const onAddBW=props.onAddBW;const mob=props.mob||false;
-  const [wkt,setWkt]=useState({name:"",date:todayStr(),sets:[]});
-  const [row,setRow]=useState({exercise:"",sets:"",reps:"",weight:""});
-  const [rName,setRName]=useState("");const [rFocus,setRFocus]=useState("");
-  const [dragIdx,setDragIdx]=useState(null);const [dragOver,setDragOver]=useState(null);
-  const [editRotIdx,setEditRotIdx]=useState(null);const [editRotForm,setEditRotForm]=useState({rName:"",rFocus:"",exercises:[]});
-  const [showArchive,setShowArchive]=useState(false);const [showProgress,setShowProgress]=useState(true);const [expandedWktId,setExpandedWktId]=useState(null);
-  const [bwInput,setBwInput]=useState("");const [editWktName,setEditWktName]=useState(false);
-  const rotation=gymData.rotation||[];const rotLen=rotation.length>0?rotation.length:1;
-  const rotIdx=(gymData.rotIdx||0)%rotLen;const nextSess=rotation.length>0?rotation[rotIdx]:null;
-  useEffect(function(){
-    try{
-      var draft=JSON.parse(localStorage.getItem('gym_tab_draft')||'null');
-      if(draft&&nextSess&&draft.rotId===nextSess.id&&draft.sets&&draft.sets.some(function(r){return r.exercise;})){
-        setWkt(function(w){return w.sets.length>0&&w.sets.some(function(r){return r.exercise;})?w:{...w,sets:draft.sets};});
-        return;
-      }
-    }catch(_){}
-    if(!nextSess||!nextSess.exercises||nextSess.exercises.length===0)return;
-    setWkt(function(w){
-      if(w.sets.length>0&&w.sets.some(function(r){return r.exercise;}))return w;
-      return{...w,sets:nextSess.exercises.map(function(ex,i){return{id:ex.id||i+1,exercise:ex.exercise||"",sets:ex.sets||"",reps:ex.reps||"",weight:ex.weight||""};})};
-    });
-  },[nextSess?nextSess.id:null]);
-  useEffect(function(){
-    if(!nextSess||wkt.sets.length===0)return;
-    try{localStorage.setItem('gym_tab_draft',JSON.stringify({rotId:nextSess?nextSess.id:null,sets:wkt.sets,savedAt:Date.now()}));}catch(_){}
-  },[wkt.sets]);
-  const gs={card:{position:"relative",background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:20,padding:"18px 20px",marginBottom:12,boxShadow:cardShadow},btn:{...btnGlass,padding:"5px 12px"},btnP:{...btnGlassP},inp:{width:"100%",padding:"7px 10px",borderRadius:8,border:"0.5px solid rgba(255,255,255,0.14)",background:"rgba(255,255,255,0.05)",color:T.text,fontSize:12,boxSizing:"border-box"},acc:{background:T.bg3,borderRadius:12,padding:"10px 14px",marginBottom:8,cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center",border:"0.5px solid "+T.border,userSelect:"none"}};
-  function gCellEdge(g){return{borderBottom:"1.5px solid rgba("+g+",0.45)",boxShadow:"inset 0 -10px 22px rgba("+g+",0.16)"}}
-  function getExPrev(name){const ex=(gymData.exercises||[]).find(function(e){return e.name&&e.name.toLowerCase()===name.toLowerCase();});if(!ex||!ex.logs||!ex.logs.length)return null;return ex.logs[ex.logs.length-1].weight;}
-  const currentMonth=todayStr().slice(0,7);
-  const sessThisMonth=(gymData.workouts||[]).filter(function(w){return w.date&&w.date.startsWith(currentMonth);}).length;
-  function calcStreak(){const dates=new Set((gymData.workouts||[]).map(function(w){return w.date;}));const msDay=86400000;const now=new Date();const dow=now.getDay()||7;var ws=new Date(now.getTime()-((dow-1)*msDay));var s=0;while(s<52){const we=new Date(ws.getTime()+(6*msDay));var hit=false;for(var d=new Date(ws);d<=we;d=new Date(d.getTime()+msDay)){if(dates.has(d.toISOString().slice(0,10))){hit=true;break;}}if(!hit)break;s++;ws=new Date(ws.getTime()-(7*msDay));}return s;}
-  const streak=calcStreak();
-  const bwArr=gymData.bodyWeight||[];const lastBW=bwArr.length>0?bwArr[bwArr.length-1]:null;const prevBW=bwArr.length>1?bwArr[bwArr.length-2]:null;const bwDiff=lastBW&&prevBW?lastBW.weight-prevBW.weight:null;const bwTrend=bwDiff===null?null:bwDiff>0?"↑":bwDiff<0?"↓":"=";
-  const topLiftName=nextSess&&nextSess.exercises&&nextSess.exercises.length>0?nextSess.exercises[0].exercise:null;const topLiftPrev=topLiftName?getExPrev(topLiftName):null;
-  function addRow(){if(!row.exercise)return;trk("gym.set_log");setWkt(function(w){return{...w,sets:[...w.sets,{...row,id:Date.now()}]};});setRow({exercise:"",sets:"",reps:"",weight:""});}
-  function removeRow(i){setWkt(function(w){return{...w,sets:w.sets.filter(function(_,j){return j!==i;})};});}
-  function saveWkt(){
-    if(window.DataValidator){const name=wkt.name||(nextSess?nextSess.name:"Workout");const r=DataValidator.validate("gymWorkout",{name:name,date:wkt.date||todayStr(),sets:wkt.sets});if(!r.valid){if(window.showToast)window.showToast(r.firstError);return;}}else if(wkt.sets.length===0)return;
-    const name=wkt.name||(nextSess?nextSess.name:"Workout");const rotId=nextSess?nextSess.id:null;
-    if(onSave){trk("gym.workout_save");onSave({...wkt,name:name,id:Date.now(),rotId:rotId});}
-    try{localStorage.removeItem('gym_tab_draft');}catch(_){}
-    setWkt({name:"",date:todayStr(),sets:[]});setEditWktName(false);
-    if(window.showToast)window.showToast("Workout saved!","success");
-  }
-  function addRotItem(){if(!rName)return;const nr=rotation.concat([{id:Date.now(),name:rName,focus:rFocus,exercises:[]}]);if(onUpdateRot)onUpdateRot(nr,rotIdx);setRName("");setRFocus("");}
-  function removeRotItem(id){const nr=rotation.filter(function(r){return r.id!==id;});if(onUpdateRot)onUpdateRot(nr,Math.min(rotIdx,Math.max(0,nr.length-1)));}
-  function handleDragStart(i){setDragIdx(i);}
-  function handleDragOver(e,i){e.preventDefault();setDragOver(i);}
-  function handleDrop(i){if(dragIdx===null||dragIdx===i){setDragIdx(null);setDragOver(null);return;}var nr=rotation.slice();var moved=nr.splice(dragIdx,1)[0];nr.splice(i,0,moved);var ni=rotIdx;if(rotIdx===dragIdx)ni=i;else if(dragIdx<rotIdx&&i>=rotIdx)ni=rotIdx-1;else if(dragIdx>rotIdx&&i<=rotIdx)ni=rotIdx+1;if(onUpdateRot)onUpdateRot(nr,ni);setDragIdx(null);setDragOver(null);}
-  function logBWInline(){if(!bwInput)return;const w=Number(bwInput);if(isNaN(w)||w<30||w>300){if(window.showToast)window.showToast("Enter a valid weight (30–300 kg)");return;}if(onAddBW)onAddBW({date:todayStr(),weight:w});setBwInput("");}
-  const archiveCount=(gymData.workouts||[]).length;const exCount=(gymData.exercises||[]).length;
-  const exNames=(function(){var seen={};var names=[];(gymData.exercises||[]).forEach(function(ex){var n=(ex.name||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});(gymData.rotation||[]).forEach(function(r){(r.exercises||[]).forEach(function(ex){var n=(ex.exercise||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});});return names;})();
-  function drawBWSpark(){
-    if(bwArr.length<2)return null;
-    const vals=bwArr.map(function(d){return d.weight;});const mn=Math.min.apply(null,vals);const mx=Math.max.apply(null,vals);const range=mx-mn||1;
-    const W=400;const H=54;const pad=5;
-    function px(i){return(i/(vals.length-1))*W;}
-    function py(v){return H-pad-((v-mn)/range)*(H-pad*2);}
-    const linePts=vals.map(function(v,i){return px(i)+","+py(v);}).join(" ");
-    const areaD="M "+vals.map(function(v,i){return px(i)+" "+py(v);}).join(" L ")+" L "+W+" "+H+" L 0 "+H+" Z";
-    const lx=px(vals.length-1);const ly=py(vals[vals.length-1]);
-    return(
-      <div>
-        <svg width="100%" height="54" viewBox="0 0 400 54" preserveAspectRatio="none" style={{display:"block",overflow:"visible"}}>
-          <defs><linearGradient id="gymBwG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5b8cff" stopOpacity="0.20"/><stop offset="100%" stopColor="#5b8cff" stopOpacity="0"/></linearGradient></defs>
-          <path d={areaD} fill="url(#gymBwG)"/>
-          <polyline points={linePts} fill="none" stroke="#5b8cff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
-          <circle cx={lx} cy={ly} r="3.5" fill="#5b8cff"/>
-        </svg>
-        <div style={{display:"flex",justifyContent:"space-between",marginTop:3}}>
-          <span style={{fontSize:9,color:T.text3}}>{fmtDate(bwArr[0].date)}</span>
-          <span style={{fontSize:9,color:T.text3}}>{fmtDate(bwArr[bwArr.length-1].date)}</span>
-        </div>
-      </div>
-    );
-  }
-  function drawMiniSpark(logs){
-    if(!logs||logs.length<2)return null;
-    const vals=logs.map(function(l){return l.weight;});const mn=Math.min.apply(null,vals);const mx=Math.max.apply(null,vals);const range=mx-mn||1;
-    const W=72;const H=22;
-    const pts=vals.map(function(v,i){return((i/(vals.length-1))*W)+","+(H-2-((v-mn)/range)*(H-4));}).join(" ");
-    return(<svg width={W} height={H} style={{display:"block",overflow:"visible",flexShrink:0}}><polyline points={pts} fill="none" stroke={T.accent} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.8"/></svg>);
-  }
-  const wktsByMonth=(function(){const groups={};(gymData.workouts||[]).forEach(function(wk){const m=wk.date?wk.date.slice(0,7):"unknown";if(!groups[m])groups[m]=[];groups[m].push(wk);});return Object.keys(groups).sort(function(a,b){return b.localeCompare(a);}).map(function(m){return{month:m,workouts:groups[m].slice().reverse()};});})();
-  function fmtMonth(ym){const parts=ym.split("-");const names=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return(names[parseInt(parts[1])-1]||parts[1])+" "+parts[0];}
-  return(
-    <div style={{maxWidth:800}}>
-      <datalist id="gymExSuggestions">{exNames.map(function(n){return React.createElement("option",{key:n,value:n});})}</datalist>
-
-      {/* 1 — Hero: Today's Session */}
-      <div className="card-rim" style={gs.card}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
-          <div style={{fontSize:10,fontWeight:700,color:T.accent,letterSpacing:0.8}}>Today's session</div>
-          <div style={{display:"flex",alignItems:"center",gap:8}}>
-            {rotation.length>0&&<span style={{fontSize:10,color:T.text3,background:T.bg3,borderRadius:99,padding:"2px 8px",flexShrink:0}}>{rotIdx+1} of {rotation.length}</span>}
-            <input style={{...gs.inp,width:130,padding:"4px 8px",fontSize:11}} type="date" value={wkt.date} onChange={function(ev){setWkt(function(w){return{...w,date:ev.target.value};});}}/>
-          </div>
-        </div>
-        {nextSess?(
-          <div>
-            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:2}}>
-              {editWktName?(
-                <input style={{...gs.inp,fontSize:15,fontWeight:700,padding:"3px 8px",flex:1}} value={wkt.name||nextSess.name} onChange={function(ev){setWkt(function(w){return{...w,name:ev.target.value};});}} onBlur={function(){setEditWktName(false);}} autoFocus/>
-              ):(
-                <div style={{fontSize:17,fontWeight:700,color:T.text}}>{wkt.name||nextSess.name}</div>
-              )}
-              <button style={{background:"none",border:"none",cursor:"pointer",color:T.text3,padding:0,lineHeight:1}} onClick={function(){setEditWktName(true);}}><UIcon name="pencil" size={11}/></button>
-            </div>
-            <div style={{fontSize:12,color:T.text2,marginTop:2}}>{nextSess.focus}</div>
-            {rotation.length>1&&(function(){
-              const cyclesCompleted=Math.floor((gymData.rotIdx||0)/rotation.length);
-              return(
-                <div style={{marginTop:10}}>
-                  <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:6}}>
-                    {rotation.map(function(r,i){const done=i<rotIdx;const cur=i===rotIdx;return(
-                      <div key={r.id} style={{fontSize:10,padding:"3px 10px",borderRadius:99,fontWeight:cur?600:400,color:cur?T.accent:done?T.text2:T.text3,background:cur?T.accentBg:done?"rgba(255,255,255,0.06)":"rgba(255,255,255,0.03)",border:"0.5px solid "+(cur?T.accent+"80":done?"rgba(255,255,255,0.12)":"rgba(255,255,255,0.06)"),transition:"background 0.15s,border 0.15s,color 0.15s"}}>{r.name}</div>
-                    );})}
-                  </div>
-                  <div style={{fontSize:10,color:T.text3}}>Cycle {cyclesCompleted+1}{cyclesCompleted>0?" · "+cyclesCompleted+" complete":""} · {rotation.length-rotIdx-1} session{rotation.length-rotIdx-1!==1?"s":""} until repeat</div>
-                </div>
-              );
-            })()}
-          </div>
-        ):(
-          <div style={{fontSize:13,color:T.text2}}>No rotation set — add one below ↓</div>
-        )}
-      </div>
-
-      {/* 2 — Stats Strip */}
-      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
-        {[
-          {label:"BODY WT",val:lastBW?lastBW.weight+"kg"+(bwTrend?" "+bwTrend:""):"—",g:bwTrend==="↑"?"34,197,94":bwTrend==="↓"?"239,68,68":"148,163,184"},
-          {label:"TOP LIFT",val:topLiftPrev!=null?topLiftPrev+"kg"+(topLiftName?" · "+topLiftName.split(" ")[0]:""):"—",g:"91,140,255"},
-          {label:"THIS MONTH",val:sessThisMonth+" sess",g:"91,140,255"},
-          {label:"STREAK",val:streak>0?streak+" wk":"—",g:streak>0?"34,197,94":"148,163,184"}
-        ].map(function(c,i){return(
-          <div key={i} style={{flex:1,minWidth:mob?130:110,background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:14,padding:"10px 14px",boxShadow:cardShadowSoft,...gCellEdge(c.g)}}>
-            <div style={{fontSize:9,fontWeight:700,color:"#8f97a6",letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:4}}>{c.label}</div>
-            <div style={{fontSize:15,fontWeight:700,color:T.text,fontVariantNumeric:"tabular-nums"}}>{c.val}</div>
-          </div>
-        );})}
-      </div>
-
-      {/* 3 — Workout Log */}
-      <div className="card-rim" style={gs.card}>
-        <div style={{fontSize:13,fontWeight:500,color:T.text,marginBottom:12}}>Log Workout</div>
-        {!mob&&wkt.sets.length>0&&(
-          <div style={{display:"grid",gridTemplateColumns:"1fr 52px 44px 44px 62px 36px",gap:6,marginBottom:4,paddingLeft:2}}>
-            {["Exercise","Prev","Sets","Reps","kg",""].map(function(h,i){return<div key={i} style={{fontSize:9,color:T.text3,fontWeight:600}}>{h}</div>;})}
-          </div>
-        )}
-        {wkt.sets.length>0&&<div style={{marginBottom:10}}>
-          {wkt.sets.map(function(ws,wi){
-            const prev=getExPrev(ws.exercise);
-            return mob?(
-              <div key={ws.id||wi} style={{padding:"8px 10px",background:T.bg3,borderRadius:8,marginBottom:6}}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:3}}>
-                  <span style={{fontSize:13,fontWeight:500,color:T.text}}>{ws.exercise}</span>
-                  <div style={{display:"flex",alignItems:"center",gap:6}}>
-                    {prev!=null&&<span style={{fontSize:10,color:T.text3}}>prev {prev}kg</span>}
-                    <button onClick={function(){removeRow(wi);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:14,padding:0}}>×</button>
-                  </div>
-                </div>
-                <div style={{fontSize:11,color:T.text2}}>{ws.sets}×{ws.reps} @ {ws.weight}kg</div>
-              </div>
-            ):(
-              <div key={ws.id||wi} style={{display:"grid",gridTemplateColumns:"1fr 52px 44px 44px 62px 36px",gap:6,alignItems:"center",padding:"5px 8px",background:T.bg3,borderRadius:8,marginBottom:4}}>
-                <span style={{fontSize:12,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ws.exercise}</span>
-                <span style={{fontSize:10,color:T.text3,textAlign:"center"}}>{prev!=null?prev+"kg":"—"}</span>
-                <span style={{fontSize:12,color:T.text2,textAlign:"center"}}>{ws.sets}</span>
-                <span style={{fontSize:12,color:T.text2,textAlign:"center"}}>{ws.reps}</span>
-                <span style={{fontSize:12,color:T.text,textAlign:"center"}}>{ws.weight}kg</span>
-                <button onClick={function(){removeRow(wi);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:14,padding:0}}>×</button>
-              </div>
-            );
-          })}
-        </div>}
-        {mob?(<div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:10}}>
-          <input style={{...gs.inp,padding:"10px 12px",fontSize:14}} list="gymExSuggestions" placeholder="Exercise (e.g. Squat)" value={row.exercise} onChange={function(ev){setRow(function(r){return{...r,exercise:ev.target.value};});}}/>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
-            <input style={{...gs.inp,padding:"10px 12px",fontSize:14}} type="number" placeholder="Sets" value={row.sets} onChange={function(ev){setRow(function(r){return{...r,sets:ev.target.value};});}}/>
-            <input style={{...gs.inp,padding:"10px 12px",fontSize:14}} type="number" placeholder="Reps" value={row.reps} onChange={function(ev){setRow(function(r){return{...r,reps:ev.target.value};});}}/>
-            <input style={{...gs.inp,padding:"10px 12px",fontSize:14}} type="number" placeholder="kg" value={row.weight} onChange={function(ev){setRow(function(r){return{...r,weight:ev.target.value};});}}/>
-          </div>
-          <button style={{...gs.btnP,padding:"10px",fontSize:14,borderRadius:10}} onClick={addRow}>+ Add set</button>
-        </div>):(<div>
-          {!mob&&<div style={{display:"grid",gridTemplateColumns:"1fr 52px 44px 44px 62px 36px",gap:6,marginBottom:4,paddingLeft:2}}>
-            {wkt.sets.length===0&&["Exercise","","Sets","Reps","kg",""].map(function(h,i){return<div key={i} style={{fontSize:9,color:T.text3}}>{h}</div>;})}
-          </div>}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 52px 44px 44px 62px 36px",gap:6,marginBottom:10}}>
-            <input style={gs.inp} list="gymExSuggestions" placeholder="e.g. Squat" value={row.exercise} onChange={function(ev){setRow(function(r){return{...r,exercise:ev.target.value};});}}/>
-            <div style={{background:T.bg3,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center"}}><span style={{fontSize:9,color:T.text3}}>prev</span></div>
-            <input style={gs.inp} type="number" placeholder="4" value={row.sets} onChange={function(ev){setRow(function(r){return{...r,sets:ev.target.value};});}}/>
-            <input style={gs.inp} type="number" placeholder="8" value={row.reps} onChange={function(ev){setRow(function(r){return{...r,reps:ev.target.value};});}}/>
-            <input style={gs.inp} type="number" placeholder="80" value={row.weight} onChange={function(ev){setRow(function(r){return{...r,weight:ev.target.value};});}}/>
-            <button style={gs.btnP} onClick={addRow}>+</button>
-          </div>
-        </div>)}
-        <button style={{...gs.btnP,width:"100%"}} onClick={saveWkt}>Save & advance rotation →</button>
-      </div>
-
-      {/* 4 — Body Weight */}
-      <div className="card-rim" style={gs.card}>
-        <div style={{fontSize:11,fontWeight:600,color:T.text2,letterSpacing:"0.03em",marginBottom:10}}>Body Weight</div>
-        <div style={{display:"flex",gap:16,alignItems:"flex-start",flexDirection:mob?"column":"row"}}>
-          <div style={{flex:2,minWidth:0}}>
-            {bwArr.length>1?drawBWSpark():<div style={{fontSize:11,color:T.text3,padding:"14px 0"}}>Log a few entries to see your trend</div>}
-          </div>
-          <div style={{flex:1,minWidth:116}}>
-            <div style={{display:"flex",gap:6,marginBottom:8,alignItems:"center"}}>
-              <input style={{...gs.inp,padding:"6px 8px",textAlign:"center",flex:1}} type="number" step="0.1" placeholder="82.0" value={bwInput} onChange={function(ev){setBwInput(ev.target.value);}} onKeyDown={function(ev){if(ev.key==="Enter")logBWInline();}}/>
-              <span style={{fontSize:11,color:T.text3,flexShrink:0}}>kg</span>
-              <button style={{...gs.btnP,flexShrink:0,padding:"5px 10px",fontSize:11}} onClick={logBWInline}>Log</button>
-            </div>
-            {bwArr.length>0&&<div style={{display:"flex",flexDirection:"column",gap:2}}>
-              {bwArr.slice(-4).reverse().map(function(l,i){return(
-                <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:10}}>
-                  <span style={{color:T.text2}}>{fmtDate(l.date)}: {l.weight}kg</span>
-                  <button style={{background:"none",border:"none",cursor:"pointer",color:T.text3,fontSize:11,opacity:0.45,lineHeight:1,padding:"0 2px"}} onClick={function(){onDeleteBW&&onDeleteBW(l.date);}}>×</button>
-                </div>
-              );})}
-            </div>}
-          </div>
-        </div>
-      </div>
-
-      {/* 5 — Exercise History (compact) */}
-      <div className="card-rim" style={gs.card}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:exCount>0&&showProgress?10:0}}>
-          <span style={{fontSize:13,fontWeight:500,color:T.text}}>Exercise History{exCount>0?" ("+exCount+")":""}</span>
-          <div style={{display:"flex",alignItems:"center",gap:6}}>
-            <button style={{...gs.btn,fontSize:10,padding:"2px 8px"}} onClick={function(){onAddEx&&onAddEx();}}>+ Exercise</button>
-            <button style={{background:"none",border:"none",cursor:"pointer",color:T.text3,fontSize:13,lineHeight:1,padding:"2px 4px"}} onClick={function(){setShowProgress(function(v){return!v;});}}>{showProgress?"▾":"▸"}</button>
-          </div>
-        </div>
-        {showProgress&&(exCount===0?(
-          <div style={{fontSize:12,color:T.text2,paddingTop:8}}>No exercises tracked yet.</div>
-        ):(gymData.exercises||[]).map(function(ex,ei){
-          const logs=ex.logs||[];const last=logs.length>0?logs[logs.length-1]:null;const prev2=logs.length>1?logs[logs.length-2]:null;const diff=(last&&prev2)?last.weight-prev2.weight:null;const trend=diff===null?null:diff>0?"↑":diff<0?"↓":"=";const tCol=trend==="↑"?T.success:trend==="↓"?T.danger:T.text3;
-          return(
-            <div key={ex.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderTop:"0.5px solid "+T.border}}>
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:12,fontWeight:500,color:T.text,marginBottom:1}}>{ex.name}</div>
-                <div style={{fontSize:10,color:T.text3,display:"flex",alignItems:"center",gap:4}}>
-                  {last?<span>{last.weight}kg</span>:<span>no data</span>}
-                  {trend&&<span style={{color:tCol,fontSize:11}}>{trend}</span>}
-                </div>
-              </div>
-              <div style={{flexShrink:0}}>{drawMiniSpark(logs)}</div>
-              <button style={{...gs.btn,fontSize:10,padding:"2px 7px",flexShrink:0}} onClick={function(){if(onLogW)onLogW(ex);}}>Log</button>
-            </div>
-          );
-        }))}
-      </div>
-
-      {/* 6 — Rotation (static) */}
-      <div className="card-rim" style={gs.card}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-          <span style={{fontSize:13,fontWeight:500,color:T.text}}>Manage Rotation</span>
-          {rotation.length>0&&<span style={{fontSize:10,color:T.text3}}>drag to reorder</span>}
-        </div>
-        {rotation.map(function(r,i){const isCur=i===rotIdx;const isDragTarget=dragOver===i&&dragIdx!==null&&dragIdx!==i;return(<React.Fragment key={r.id}>
-          <div draggable onDragStart={function(){handleDragStart(i);}} onDragOver={function(e){handleDragOver(e,i);}} onDrop={function(){handleDrop(i);}} onDragEnd={function(){setDragIdx(null);setDragOver(null);}}
-            style={{display:"flex",alignItems:"center",gap:8,marginBottom:editRotIdx===i?4:8,padding:"10px 12px",borderRadius:8,background:isDragTarget?"rgba(91,140,255,0.12)":isCur?T.accentBg:T.bg3,border:"0.5px solid "+(isDragTarget?T.accent:isCur?T.accent+"60":T.border),opacity:dragIdx===i?0.5:1,cursor:"grab",transition:"background 0.15s,border 0.15s"}}>
-            <span style={{display:"flex",color:T.text3,cursor:"grab",userSelect:"none",flexShrink:0}}><UIcon name="drag" size={14}/></span>
-            <div style={{width:22,height:22,borderRadius:"50%",background:isCur?T.accent:"rgba(255,255,255,0.06)",border:"1px solid "+(isCur?T.accent:T.border2),display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:isCur?"#fff":T.text3,flexShrink:0}}>{i+1}</div>
-            <div style={{flex:1}}><div style={{fontSize:13,fontWeight:isCur?600:400,color:T.text}}>{r.name}{isCur&&<span style={{fontSize:10,color:T.accent,marginLeft:8}}>← next</span>}</div><div style={{fontSize:10,color:T.text2}}>{r.focus}{(r.exercises&&r.exercises.length>0)&&<span style={{marginLeft:6,color:T.text3}}>{r.exercises.length} ex</span>}</div></div>
-            <button onClick={function(e){e.stopPropagation();trk("gym.rotation_advance");if(onUpdateRot)onUpdateRot(rotation,i);}} style={{...gs.btn,fontSize:10,padding:"2px 7px"}}>Set current</button>
-            <button onClick={function(e){e.stopPropagation();const exs=(r.exercises&&r.exercises.length>0)?r.exercises.map(function(ex){return{...ex};}):Array(3).fill(null).map(function(_,j){return{id:j+1,exercise:"",sets:"",reps:"",weight:""};});setEditRotIdx(editRotIdx===i?null:i);setEditRotForm({rName:r.name,rFocus:r.focus||"",exercises:exs});}} style={editRotIdx===i?{...editPill,color:T.accent,border:"1px solid rgba(91,140,255,0.5)",background:"rgba(91,140,255,0.14)"}:editPill}><UIcon name="pencil" size={11}/>Edit</button>
-            <button onClick={function(e){e.stopPropagation();removeRotItem(r.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:14}}>×</button>
-          </div>
-          {editRotIdx===i&&<div style={{padding:"12px",borderRadius:8,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.2)",marginBottom:8}}>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:8}}>
-              <div><div style={{fontSize:10,color:T.text2,marginBottom:3}}>Session name</div><input style={gs.inp} value={editRotForm.rName} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,rName:v};});}}/></div>
-              <div><div style={{fontSize:10,color:T.text2,marginBottom:3}}>Focus muscles</div><input style={gs.inp} placeholder="e.g. Chest, Triceps" value={editRotForm.rFocus} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,rFocus:v};});}}/></div>
-            </div>
-            <div style={{fontSize:10,color:T.text2,marginBottom:4}}>Exercises</div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 44px 44px 52px 24px",gap:4,marginBottom:3}}>{["Exercise","Sets","Reps","kg",""].map(function(h,hi){return<div key={hi} style={{fontSize:9,color:T.text3}}>{h}</div>;})}</div>
-            {(editRotForm.exercises||[]).map(function(ex,ei){return(<div key={ex.id||ei} style={{display:"grid",gridTemplateColumns:"1fr 44px 44px 52px 24px",gap:4,marginBottom:4}}>
-              <input style={{...gs.inp,padding:"4px 6px",fontSize:11}} list="gymExSuggestions" placeholder="Exercise" value={ex.exercise||""} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,exercises:f.exercises.map(function(e,j){return j===ei?{...e,exercise:v}:e;})};});}}/>
-              <input style={{...gs.inp,padding:"4px 3px",fontSize:11}} type="number" placeholder="4" value={ex.sets||""} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,exercises:f.exercises.map(function(e,j){return j===ei?{...e,sets:v}:e;})};});}}/>
-              <input style={{...gs.inp,padding:"4px 3px",fontSize:11}} type="number" placeholder="8" value={ex.reps||""} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,exercises:f.exercises.map(function(e,j){return j===ei?{...e,reps:v}:e;})};});}}/>
-              <input style={{...gs.inp,padding:"4px 3px",fontSize:11}} type="number" placeholder="80" value={ex.weight||""} onChange={function(ev){var v=ev.target.value;setEditRotForm(function(f){return{...f,exercises:f.exercises.map(function(e,j){return j===ei?{...e,weight:v}:e;})};});}}/>
-              <button style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:13,padding:0}} onClick={function(){setEditRotForm(function(f){return{...f,exercises:f.exercises.filter(function(_,j){return j!==ei;})};});}}>×</button>
-            </div>);})}
-            <div style={{display:"flex",gap:6,marginTop:6}}>
-              <button style={{...gs.btn,fontSize:10,padding:"2px 8px"}} onClick={function(){setEditRotForm(function(f){return{...f,exercises:(f.exercises||[]).concat([{id:Date.now(),exercise:"",sets:"",reps:"",weight:""}])};});}}>+ Row</button>
-              <button style={{...gs.btnP,fontSize:10,padding:"3px 10px"}} onClick={function(){trk("gym.rotation_edit");var nr=rotation.map(function(rt,ri){return ri===i?{...rt,name:editRotForm.rName||rt.name,focus:editRotForm.rFocus,exercises:(editRotForm.exercises||[]).filter(function(ex){return ex.exercise&&ex.exercise.trim();})}:rt;});if(onUpdateRot)onUpdateRot(nr,rotIdx);setEditRotIdx(null);if(window.showToast)window.showToast("Template saved!","success");}}>Save template</button>
-              <button style={{...gs.btn,fontSize:10,padding:"2px 8px"}} onClick={function(){setEditRotIdx(null);}}>Cancel</button>
-            </div>
-          </div>}
-        </React.Fragment>);})}
-        <div style={{marginTop:14,paddingTop:12,borderTop:"0.5px solid "+T.border}}>
-          <div style={{fontSize:11,color:T.text2,marginBottom:8}}>Add to rotation</div>
-          <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:6}}>
-            <input style={mob?{...gs.inp,padding:"10px 12px",fontSize:14}:gs.inp} placeholder="Session name" value={rName} onChange={function(ev){setRName(ev.target.value);}}/>
-            <input style={mob?{...gs.inp,padding:"10px 12px",fontSize:14}:gs.inp} placeholder="Focus muscles" value={rFocus} onChange={function(ev){setRFocus(ev.target.value);}}/>
-          </div>
-          <button style={gs.btnP} onClick={addRotItem}>Add session</button>
-        </div>
-      </div>
-
-      {/* 7 — Past Workouts (grouped, expandable) */}
-      <div style={{marginBottom:8}}>
-        <div style={gs.acc} onClick={function(){setShowArchive(function(v){return!v;});}}>
-          <span style={{fontSize:12,fontWeight:500,color:T.text}}>Past workouts{archiveCount>0?" ("+archiveCount+")":""}</span>
-          <span style={{color:T.text3,fontSize:12}}>{showArchive?"▾":"▸"}</span>
-        </div>
-        {showArchive&&<div style={{paddingTop:4}}>
-          {archiveCount===0?(
-            <div style={{fontSize:12,color:T.text2,padding:"8px 0"}}>No workouts yet.</div>
-          ):wktsByMonth.map(function(grp){return(
-            <div key={grp.month} style={{marginBottom:12}}>
-              <div style={{fontSize:10,fontWeight:700,color:T.text3,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:6,paddingLeft:2}}>{fmtMonth(grp.month)} · {grp.workouts.length}</div>
-              <div className="card-rim" style={{...gs.card,padding:"0",marginBottom:0,overflow:"hidden"}}>
-                {grp.workouts.map(function(wk,wi){const rotMatch=rotation.filter(function(r){return r.id===wk.rotId;});const rotFocus=rotMatch.length>0?rotMatch[0].focus:null;const isExp=expandedWktId===wk.id;return(
-                  <div key={wk.id} style={{borderBottom:wi<grp.workouts.length-1?"0.5px solid "+T.border:"none"}}>
-                    <div onClick={function(){setExpandedWktId(isExp?null:wk.id);}} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 16px",cursor:"pointer"}}>
-                      <div style={{flex:1,minWidth:0}}>
-                        <span style={{fontSize:12,fontWeight:500,color:T.text}}>{wk.name}</span>
-                        {rotFocus&&<span style={{fontSize:10,color:T.text3,marginLeft:8}}>{rotFocus}</span>}
-                      </div>
-                      <span style={{fontSize:10,color:T.text3,flexShrink:0}}>{fmtDate(wk.date)}</span>
-                      <span style={{fontSize:10,color:T.text3,flexShrink:0,minWidth:36,textAlign:"right"}}>{(wk.sets||[]).length} sets</span>
-                      <span style={{fontSize:11,color:T.text3,marginLeft:2}}>{isExp?"▾":"▸"}</span>
-                    </div>
-                    {isExp&&<div style={{padding:"2px 16px 10px",borderTop:"0.5px solid "+T.border}}>
-                      {(wk.sets||[]).map(function(ws,si){return(
-                        <div key={si} style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0",borderBottom:si<(wk.sets||[]).length-1?"0.5px solid rgba(255,255,255,0.04)":"none"}}>
-                          <span style={{color:T.text2}}>{ws.exercise}</span>
-                          <span style={{color:T.text3}}>{ws.sets}×{ws.reps} @ {ws.weight}kg</span>
-                        </div>
-                      );})}
-                    </div>}
-                  </div>
-                );})}
-              </div>
-            </div>
-          );})}
-        </div>}
-      </div>
-
-    </div>
-  );
-}
-
-function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
+function FinanceSection({data,onUpdate,mob}){
   mob=mob||false;
   const [month,setMonth]=useState(todayStr().slice(0,7));
   const [expForm,setExpForm]=useState({name:"",amount:"",cat:"Other"});
@@ -1065,7 +484,7 @@ function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
   function fmtRound(n){return Math.round(n).toLocaleString("en-AU");}
   const CATS=["Bills","Addiction","Other"];
   const CAT_COL={Bills:T.accent,Addiction:T.danger,Other:T.warn};
-  const sources=data.sources||[{id:1,name:"GoTab (Rippling)",amount:0},{id:2,name:"Jobseeker",amount:802.40},{id:3,name:"",amount:0}];
+  const sources=data.sources||[{id:1,name:"Casual role",amount:0}];
   const monthlyIncome=data.monthlyIncome||{};
   const allExpenses=data.expenses||[];
   const recurringTemplates=data.recurringTemplates||[];
@@ -1077,11 +496,7 @@ function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
   const allThisMonth=recurringThisMonth.concat(oneOffThisMonth);
   const srcAmounts=monthlyIncome[month]||{};
   const hourlyRate=Number(data.hourlyRate||0);
-  const _workLogs=(work&&work.shiftLogs)||{};const _workSince=(work&&work.progressiveSince)||"";
-  // Match the Work tab: count only shifts worked + meetings attended (real pay), not all scheduled.
-  const monthShifts=(gcalEvents||[]).filter(function(ev){return ev.date&&ev.date.startsWith(month)&&isGoTabEvent(ev)&&isWorkEventCounted(ev,_workLogs,_workSince);});
-  const calcGoTabIncome=hourlyRate>0?monthShifts.reduce(function(a,ev){const pay=shiftPay(ev.time);return a+(pay?pay.totalEquiv*hourlyRate:0);},0):0;
-  const totalIncome=sources.reduce(function(a,s){var amt=srcAmounts[s.id]!==undefined?Number(srcAmounts[s.id]):Number(s.amount)||0;if(s.id===1&&calcGoTabIncome>0)amt=calcGoTabIncome;return a+amt;},0);
+  const totalIncome=sources.reduce(function(a,s){var amt=srcAmounts[s.id]!==undefined?Number(srcAmounts[s.id]):Number(s.amount)||0;return a+amt;},0);
   const totalExpenses=allThisMonth.reduce(function(a,e){return a+Number(e.amount);},0);
   const net=totalIncome-totalExpenses;
   function updateHourlyRate(val){onUpdate({...data,hourlyRate:Number(val)});}
@@ -1166,7 +581,7 @@ function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
         }
         const dispRatio=totalIncome>0?disposableLeft/totalIncome:0;
         const chips=[
-          {label:"Income",value:"$"+fmtRound(totalIncome),sub:calcGoTabIncome>0?"GoTab · "+monthShifts.length+" shifts":"manual entry",col:T.text,glow:"rgba(105,240,174,1)"},
+          {label:"Income",value:"$"+fmtRound(totalIncome),sub:"manual entry",col:T.text,glow:"rgba(105,240,174,1)"},
           {label:"Expenses",value:"−$"+fmtRound(totalExpenses),sub:recurringThisMonth.length+" fixed · "+oneOffThisMonth.length+" variable",col:T.text,glow:"rgba(255,107,107,1)"},
           {label:"Net",value:(net>=0?"+$":"−$")+fmtRound(Math.abs(net)),sub:net>=0?"surplus":"shortfall",col:T.text,glow:net>=0?"rgba(105,240,174,1)":"rgba(255,107,107,1)"},
           {label:"Disposable",value:(disposableLeft>=0?"$":"−$")+fmtRound(Math.abs(disposableLeft)),sub:_sgCommit>0?"after bills, one-offs & savings":"after bills & one-offs",col:T.text,glow:disposableLeft<=0?"rgba(255,107,107,1)":dispRatio<0.15?"rgba(255,209,102,1)":"rgba(105,240,174,1)"}
@@ -1248,13 +663,6 @@ function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
             <div style={{fontSize:11,color:T.text2,marginBottom:4}}>Hourly rate ($/hr)</div>
             <input style={{...fInp,padding:"4px 8px",fontSize:12}} type="number" step="0.01" placeholder="e.g. 41.58" value={hourlyRate||""} onChange={function(ev){updateHourlyRate(ev.target.value);}}/>
           </div>
-          {hourlyRate>0&&<div style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:10,overflow:"hidden"}}>
-            <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.accent,opacity:0.7}}/>
-            {calcGoTabIncome>0
-              ?<div><div style={{fontSize:10,color:T.text3,marginBottom:2}}>GoTab auto-calculated</div><div style={{fontSize:16,fontWeight:700,color:T.accent}}>${fmtNum(calcGoTabIncome)}</div><div style={{fontSize:9,color:T.text3,marginTop:2}}>{monthShifts.length} shift{monthShifts.length!==1?"s":""} · {monthShifts.reduce(function(a,ev){const p=shiftPay(ev.time);return a+(p?p.totalEquiv:0);},0).toFixed(1)}h equiv @ ${hourlyRate}/hr</div></div>
-              :<div style={{fontSize:11,color:T.text3}}>No GoTab shifts found for {fmtM(month)}</div>
-            }
-          </div>}
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderTop:"0.5px solid "+T.border}}>
             <span style={{fontSize:11,color:T.text2}}>Total income</span>
             <span style={{fontSize:14,fontWeight:700,color:T.text}}>${fmtNum(totalIncome)}</span>
@@ -1473,934 +881,6 @@ function FinanceSection({data,onUpdate,mob,gcalEvents,work}){
 // Invest tab — personal "mini-Bloomberg": watchlist, cost-basis lots, portfolio
 // P&L in a base currency (AUD), allocation, valuation, analyst ratings,
 // benchmark overlay, and AI portfolio review. Market data via
-// window.MarketService (Finnhub quotes/metrics + Twelve Data EOD charts + ECB
-// FX), with a deterministic DEMO MODE so the tab always renders with no keys.
-// Not financial advice — informational only.
-// ══════════════════════════════════════════════════════════════════════════
-function invFmt(n,dp){if(n===undefined||n===null||n===""||isNaN(n))return "—";dp=dp===undefined?2:dp;return Number(n).toLocaleString("en-US",{minimumFractionDigits:dp,maximumFractionDigits:dp});}
-function invPct(n){if(n===undefined||n===null||isNaN(n))return "—";return (n>=0?"+":"")+Number(n).toFixed(2)+"%";}
-function invUniq(a){var seen={},out=[];a.forEach(function(x){var k=(x||"").toUpperCase();if(x&&!seen[k]){seen[k]=1;out.push(k);}});return out;}
-function invMoney(n,base){if(n===undefined||n===null||isNaN(n))return "—";return (base==="AUD"?"A$":"$")+invFmt(n);}
-function invCompact(n,base){if(n===undefined||n===null||isNaN(n))return "—";var p=base==="AUD"?"A$":"$";var a=Math.abs(n);if(a>=1e9)return p+(n/1e9).toFixed(2)+"B";if(a>=1e6)return p+(n/1e6).toFixed(2)+"M";if(a>=1e3)return p+(n/1e3).toFixed(1)+"k";return p+invFmt(n);}
-// Coerce whatever getCandles returns into a flat array of closing prices.
-function invCloses(c){
-  if(!c)return[];
-  if(Array.isArray(c)){
-    if(c.length===0)return[];
-    if(typeof c[0]==="number")return c.filter(function(x){return typeof x==="number"&&!isNaN(x);});
-    return c.map(function(p){return p&&(p.close!==undefined?p.close:(p.c!==undefined?p.c:null));}).filter(function(x){return typeof x==="number"&&!isNaN(x);});
-  }
-  if(c.candles)return invCloses(c.candles);
-  if(Array.isArray(c.c))return c.c.filter(function(x){return typeof x==="number"&&!isNaN(x);});
-  return[];
-}
-// Defensive readers so the UI is decoupled from the provider's exact field names.
-function invQPrice(q){if(!q)return null;return q.price!==undefined?q.price:(q.c!==undefined?q.c:null);}
-// A usable price for P&L math: null when missing, NaN, or <=0 (e.g. an ASX ticker
-// the free data source couldn't resolve). Keeps a dead holding from skewing totals.
-function invValidPx(q){var px=invQPrice(q);return (px===null||isNaN(px)||px<=0)?null:px;}
-function invQChg(q){if(!q)return null;return q.change!==undefined?q.change:(q.d!==undefined?q.d:null);}
-function invQPct(q){if(!q)return null;return q.changePercent!==undefined?q.changePercent:(q.changePct!==undefined?q.changePct:(q.dp!==undefined?q.dp:null));}
-function invNorm(closes){if(!closes||closes.length<2)return[];var base=closes[0]||1;return closes.map(function(v){return ((v/base)-1)*100;});}
-var INV_PALETTE=["#5b8cff","#69f0ae","#ffd166","#ff9a3c","#c58cff","#4dd0e1","#ff6b6b","#9ccc65","#f06292","#7986cb"];
-
-// Dependency-free SVG chart. Pass `closes` for a single price line (with area
-// fill), or `series:[{closes,color,label}]` for a normalized %-return overlay.
-function InvChart(props){
-  var h=props.h||190;var W=1000;var mob=props.mob;
-  var lines;
-  if(props.series&&props.series.length){
-    lines=props.series.map(function(s){return{vals:invNorm(s.closes),color:s.color,label:s.label,pct:true};}).filter(function(l){return l.vals.length>1;});
-  }else if(props.closes&&props.closes.length>1){
-    var up=props.closes[props.closes.length-1]>=props.closes[0];
-    lines=[{vals:props.closes,color:props.accent||(up?"#69f0ae":"#ff6b6b"),area:true}];
-  }else{lines=[];}
-  if(!lines.length)return <div style={{height:h,display:"flex",alignItems:"center",justifyContent:"center",color:T.text3,fontSize:12}}>No chart data available</div>;
-  var allV=[];lines.forEach(function(l){allV=allV.concat(l.vals);});
-  var min=Math.min.apply(null,allV),max=Math.max.apply(null,allV);
-  var pad=(max-min)*0.10||Math.abs(max)*0.02||1;min-=pad;max+=pad;var span=(max-min)||1;
-  function Y(v){return h-((v-min)/span)*h;}
-  function pathFor(vals){var nn=vals.length;return vals.map(function(v,i){return ((i/((nn-1)||1))*W).toFixed(1)+","+Y(v).toFixed(1);});}
-  var zeroY=(props.series&&min<0&&max>0)?Y(0):null;
-  return (
-    <div>
-      <svg viewBox={"0 0 "+W+" "+h} preserveAspectRatio="none" style={{width:"100%",height:h,display:"block"}}>
-        <defs>{lines.map(function(l,i){return l.area?<linearGradient key={i} id={"invg"+i+"_"+Math.round(l.vals[0]||0)} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={l.color} stopOpacity="0.28"/><stop offset="100%" stopColor={l.color} stopOpacity="0"/></linearGradient>:null;})}</defs>
-        {zeroY!==null&&<line x1="0" y1={zeroY} x2={W} y2={zeroY} stroke="rgba(255,255,255,0.14)" strokeWidth="1" strokeDasharray="4 5" vectorEffect="non-scaling-stroke"/>}
-        {lines.map(function(l,i){var pts=pathFor(l.vals);var line="M"+pts.join(" L");return (
-          <g key={i}>
-            {l.area&&<path d={line+" L"+W.toFixed(1)+","+h+" L0,"+h+" Z"} fill={"url(#invg"+i+"_"+Math.round(l.vals[0]||0)+")"}/>}
-            <path d={line} fill="none" stroke={l.color} strokeWidth={l.pct?1.8:2} strokeLinejoin="round" strokeOpacity={l.label==="benchmark"?0.65:1} strokeDasharray={l.label==="benchmark"?"5 4":undefined} vectorEffect="non-scaling-stroke"/>
-          </g>
-        );})}
-      </svg>
-      {props.series&&<div style={{display:"flex",gap:14,marginTop:6,flexWrap:"wrap"}}>{props.series.map(function(s,i){return <span key={i} style={{fontSize:10,color:T.text3,display:"flex",alignItems:"center",gap:5}}><span style={{width:10,height:2,background:s.color,display:"inline-block",borderRadius:2}}/>{s.name} {invNorm(s.closes).length>1?invPct(invNorm(s.closes).slice(-1)[0]):""}</span>;})}</div>}
-    </div>
-  );
-}
-
-// Compact inline sparkline for table rows.
-function InvSpark(props){
-  var closes=props.closes||[];var w=props.w||88,h=props.h||26;
-  if(closes.length<2)return <svg width={w} height={h}/>;
-  var min=Math.min.apply(null,closes),max=Math.max.apply(null,closes);var span=(max-min)||1;
-  var up=closes[closes.length-1]>=closes[0];var col=up?"#69f0ae":"#ff6b6b";
-  var pts=closes.map(function(v,i){return ((i/(closes.length-1))*w).toFixed(1)+","+(h-((v-min)/span)*(h-3)-1.5).toFixed(1);});
-  return <svg width={w} height={h} style={{display:"block"}}><path d={"M"+pts.join(" L")} fill="none" stroke={col} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/></svg>;
-}
-
-// SVG donut from slices [{label,value,color}].
-function InvDonut(props){
-  var slices=(props.slices||[]).filter(function(s){return s.value>0;});var size=props.size||150;
-  var total=slices.reduce(function(a,s){return a+s.value;},0);
-  var r=size/2-14,cx=size/2,cy=size/2,C=2*Math.PI*r;var off=0;
-  if(!total)return <div style={{width:size,height:size,display:"flex",alignItems:"center",justifyContent:"center",color:T.text3,fontSize:11}}>No data</div>;
-  return (
-    <svg width={size} height={size} viewBox={"0 0 "+size+" "+size}>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="14"/>
-      {slices.map(function(s,i){var frac=s.value/total;var dash=frac*C;var el=<circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={s.color} strokeWidth="14" strokeDasharray={dash.toFixed(2)+" "+(C-dash).toFixed(2)} strokeDashoffset={(-off).toFixed(2)} transform={"rotate(-90 "+cx+" "+cy+")"} strokeLinecap="butt"/>;off+=dash;return el;})}
-    </svg>
-  );
-}
-
-// Analyst recommendation stacked bar.
-function InvRatingBar(props){
-  var r=props.rec||{};var segs=[["strongBuy","#2e9e5b"],["buy","#69f0ae"],["hold","#ffd166"],["sell","#ff9a3c"],["strongSell","#ff6b6b"]];
-  var total=segs.reduce(function(a,s){return a+(Number(r[s[0]])||0);},0);
-  if(!total)return <div style={{fontSize:11,color:T.text3}}>No analyst data</div>;
-  return (
-    <div>
-      <div style={{display:"flex",height:10,borderRadius:6,overflow:"hidden",background:"rgba(255,255,255,0.05)"}}>
-        {segs.map(function(s,i){var v=Number(r[s[0]])||0;if(!v)return null;return <div key={i} title={s[0]+": "+v} style={{width:(v/total*100)+"%",background:s[1]}}/>;})}
-      </div>
-      <div style={{display:"flex",gap:12,marginTop:6,flexWrap:"wrap",fontSize:10,color:T.text3}}>
-        {segs.map(function(s,i){var v=Number(r[s[0]])||0;if(!v)return null;return <span key={i} style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:8,height:8,borderRadius:2,background:s[1]}}/>{s[0].replace(/([A-Z])/g," $1").replace(/^./,function(c){return c.toUpperCase();})} {v}</span>;})}
-      </div>
-    </div>
-  );
-}
-
-function InvestSection({data,onUpdate,mob}){
-  mob=mob||false;
-  const MS=window.MarketService||null;
-  const watchlist=Array.isArray(data.watchlist)?data.watchlist:[];
-  const holdings=Array.isArray(data.holdings)?data.holdings:[];   // each entry = a buy lot
-  const sales=Array.isArray(data.sales)?data.sales:[];
-  const notes=data.notes||{};
-  const manualPx=data.manualPx||{};   // symbol -> price in the holding's native ccy (for assets the free APIs can't reach, e.g. ASX)
-  const baseCcy=data.baseCurrency||"AUD";
-
-  const [quotes,setQuotes]=useState({});
-  const [profiles,setProfiles]=useState({});
-  const [candleMap,setCandleMap]=useState({});   // symbol -> closes[]
-  const [fxRates,setFxRates]=useState({});        // ccy -> rate to base
-  const [metrics,setMetrics]=useState({});
-  const [rec,setRec]=useState({});
-  const [ptarget,setPtarget]=useState({});
-  const [earnings,setEarnings]=useState({});
-  const [benchCloses,setBenchCloses]=useState(null);
-  const [loading,setLoading]=useState(false);
-  const [selected,setSelected]=useState(watchlist[0]?watchlist[0].symbol:(holdings[0]?holdings[0].symbol:null));
-  const [news,setNews]=useState([]);
-  const [ai,setAi]=useState({loading:false,text:"",err:"",title:""});
-  const [addSym,setAddSym]=useState("");
-  const [searchRes,setSearchRes]=useState([]);
-  const [searching,setSearching]=useState(false);
-  const [lotForm,setLotForm]=useState({symbol:"",shares:"",cost:"",ccy:"USD",date:""});
-  const [sellFor,setSellFor]=useState(null);
-  const [sellForm,setSellForm]=useState({shares:"",price:""});
-  const [expanded,setExpanded]=useState(null);
-  const [showKey,setShowKey]=useState(false);
-  const [finnKey,setFinnKey]=useState("");
-  const [tdKey,setTdKey]=useState("");
-  const [demo,setDemo]=useState(MS?MS.isDemo():true);
-  const [range,setRange]=useState(90);
-  const [allocMode,setAllocMode]=useState("position");
-  const [bench,setBench]=useState("SPY");
-  const [noteDraft,setNoteDraft]=useState(null);
-  const [mDraft,setMDraft]=useState({});
-  const [refreshedAt,setRefreshedAt]=useState(null);
-
-  const allSymbols=invUniq([].concat(watchlist.map(function(w){return w.symbol;}),holdings.map(function(h){return h.symbol;})));
-  const symbolsKey=allSymbols.join(",");
-
-  // ── styles ──
-  const iCard=function(ex){return{position:"relative",background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:20,padding:"18px 20px",marginBottom:14,boxShadow:cardShadow,...(ex||{})};};
-  const iStatLabel={fontSize:10,fontWeight:600,color:"#8f97a6",textTransform:"uppercase",letterSpacing:"0.05em"};
-  const iInp={width:"100%",padding:"8px 10px",borderRadius:8,border:"0.5px solid rgba(255,255,255,0.14)",background:"rgba(255,255,255,0.05)",color:T.text,fontSize:12,boxSizing:"border-box"};
-  const iBtn={...btnGlassP};
-  const iGhost={appearance:"none",padding:"6px 12px",borderRadius:999,border:"0.5px solid rgba(255,255,255,0.16)",background:"rgba(255,255,255,0.05)",color:T.text2,cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap"};
-  const segWrap={display:"inline-flex",gap:2,padding:2,borderRadius:999,background:"rgba(255,255,255,0.05)",border:"0.5px solid rgba(255,255,255,0.10)"};
-  const segBtn=function(on){return{appearance:"none",border:"none",cursor:"pointer",padding:"4px 10px",borderRadius:999,fontSize:11,fontWeight:600,background:on?"rgba(91,140,255,0.22)":"transparent",color:on?T.text:T.text2};};
-  function toast(m,t){if(window.showToast)window.showToast(m,t);}
-  function fx(ccy){return fxRates[ccy||"USD"]!==undefined?fxRates[ccy||"USD"]:(ccy===baseCcy?1:1);}
-  // Effective price for a symbol: live quote if valid, else the user's manual price.
-  function effPx(sym){var lp=invValidPx(quotes[sym]);if(lp!==null)return lp;var m=Number(manualPx[sym]);return (m>0)?m:null;}
-  function isManual(sym){return invValidPx(quotes[sym])===null&&Number(manualPx[sym])>0;}
-
-  // ── positions: aggregate lots by symbol (average-cost basis) ──
-  function buildPositions(){
-    var map={};
-    holdings.forEach(function(l){
-      var s=l.symbol;if(!map[s])map[s]={symbol:s,ccy:l.ccy||"USD",buyShares:0,buyCost:0,lots:[]};
-      map[s].buyShares+=Number(l.shares)||0;map[s].buyCost+=(Number(l.shares)||0)*(Number(l.cost)||0);map[s].lots.push(l);
-      if(l.ccy)map[s].ccy=l.ccy;
-    });
-    var soldMap={};
-    sales.forEach(function(s){soldMap[s.symbol]=(soldMap[s.symbol]||0)+(Number(s.shares)||0);});
-    return Object.keys(map).map(function(s){
-      var p=map[s];var avg=p.buyShares>0?p.buyCost/p.buyShares:0;var sold=soldMap[s]||0;var net=p.buyShares-sold;
-      return{symbol:s,ccy:p.ccy,lots:p.lots,avgCost:avg,netShares:net,buyShares:p.buyShares,sold:sold};
-    });
-  }
-  const positions=buildPositions();
-  const openPositions=positions.filter(function(p){return p.netShares>0.0001;});
-
-  // realized P&L (average-cost, in base ccy)
-  var realized=0;
-  sales.forEach(function(s){var pos=positions.filter(function(p){return p.symbol===s.symbol;})[0];var avg=pos?pos.avgCost:0;realized+=((Number(s.price)||0)-avg)*(Number(s.shares)||0)*fx(s.ccy||(pos&&pos.ccy)||"USD");});
-
-  // portfolio totals (base ccy)
-  var portValue=0,portCost=0,todayChange=0,priced=0;
-  openPositions.forEach(function(p){
-    var q=quotes[p.symbol];var px=effPx(p.symbol);var r=fx(p.ccy);
-    // Only priced positions (live OR manual) count toward value AND cost, so an
-    // unpriced holding can't drag the totals or % down.
-    if(px!==null){portValue+=px*p.netShares*r;portCost+=p.avgCost*p.netShares*r;priced++;var ch=invQChg(q);if(ch!==null)todayChange+=ch*p.netShares*r;}
-  });
-  var unrealized=portValue-portCost;
-  var unrealizedPct=portCost>0?(unrealized/portCost)*100:0;
-  var todayPct=(portValue-todayChange)>0?(todayChange/(portValue-todayChange))*100:0;
-
-  // ── data loading ──
-  function loadQuotes(){
-    if(!MS||allSymbols.length===0){setRefreshedAt(new Date());return;}
-    setLoading(true);
-    Promise.all(allSymbols.map(function(sym){return MS.getQuote(sym).then(function(q){return[sym,q];}).catch(function(){return[sym,null];});}))
-      .then(function(pairs){setQuotes(function(prev){var nq={...prev};pairs.forEach(function(pr){if(pr[1])nq[pr[0]]=pr[1];});return nq;});})
-      .then(function(){setRefreshedAt(new Date());}).catch(function(){}).then(function(){setLoading(false);});
-    // sparkline/portfolio-series candles + profiles (best effort, cached)
-    allSymbols.forEach(function(sym){
-      if(candleMap[sym]===undefined){
-        MS.getCandles(sym,"D",Math.floor(Date.now()/1000)-86400*400,Math.floor(Date.now()/1000)).then(function(c){var cl=invCloses(c);setCandleMap(function(prev){var n={...prev};n[sym]=cl;return n;});}).catch(function(){setCandleMap(function(prev){var n={...prev};n[sym]=[];return n;});});
-      }
-      if(profiles[sym]===undefined){MS.getProfile(sym).then(function(p){setProfiles(function(prev){var n={...prev};n[sym]=p;return n;});}).catch(function(){});}
-    });
-  }
-  useEffect(function(){loadQuotes();},[symbolsKey]);
-
-  // FX: fetch rate for each distinct currency -> base
-  useEffect(function(){
-    if(!MS)return;
-    var ccys=invUniq(holdings.map(function(h){return h.ccy||"USD";}).concat(["USD"]));
-    ccys.forEach(function(c){MS.getFxRate(c,baseCcy).then(function(rate){setFxRates(function(prev){var n={...prev};n[c]=rate;return n;});}).catch(function(){});});
-  },[symbolsKey,baseCcy]);
-
-  // detail: profile/candles/news/metrics/ratings/target/earnings + benchmark
-  useEffect(function(){
-    if(!MS||!selected)return;var alive=true;
-    setNews([]);setBenchCloses(null);
-    MS.getProfile(selected).then(function(p){if(alive)setProfiles(function(prev){var n={...prev};n[selected]=p;return n;});}).catch(function(){});
-    MS.getNews(selected).then(function(nw){if(alive)setNews(Array.isArray(nw)?nw.slice(0,5):[]);}).catch(function(){if(alive)setNews([]);});
-    MS.getMetrics(selected).then(function(m){if(alive)setMetrics(function(prev){var n={...prev};n[selected]=m;return n;});}).catch(function(){});
-    MS.getRecommendation(selected).then(function(r){if(alive)setRec(function(prev){var n={...prev};n[selected]=r;return n;});}).catch(function(){});
-    MS.getPriceTarget(selected).then(function(t){if(alive)setPtarget(function(prev){var n={...prev};n[selected]=t;return n;});}).catch(function(){});
-    MS.getEarnings(selected).then(function(e){if(alive)setEarnings(function(prev){var n={...prev};n[selected]=e;return n;});}).catch(function(){});
-    return function(){alive=false;};
-  },[selected]);
-
-  // benchmark candles for the overlay
-  useEffect(function(){
-    if(!MS||!selected||!bench)return;var alive=true;
-    MS.getCandles(bench,"D",Math.floor(Date.now()/1000)-86400*400,Math.floor(Date.now()/1000)).then(function(c){if(alive)setBenchCloses(invCloses(c));}).catch(function(){if(alive)setBenchCloses(null);});
-    return function(){alive=false;};
-  },[selected,bench]);
-
-  // ── mutations ──
-  function addToWatchlist(sym){sym=(sym||"").trim().toUpperCase();if(!sym)return;if(watchlist.some(function(w){return w.symbol===sym;})){toast(sym+" already in watchlist");return;}onUpdate({...data,watchlist:watchlist.concat([{symbol:sym}])});setAddSym("");setSearchRes([]);setSelected(sym);toast(sym+" added","success");}
-  function removeFromWatchlist(sym){onUpdate({...data,watchlist:watchlist.filter(function(w){return w.symbol!==sym;})});if(selected===sym)setSelected(null);}
-  function runSearch(q){setAddSym(q);if(!MS||!q||q.trim().length<1){setSearchRes([]);return;}setSearching(true);MS.searchSymbols(q.trim()).then(function(r){setSearchRes((r||[]).slice(0,6));}).catch(function(){setSearchRes([]);}).then(function(){setSearching(false);});}
-  function addLot(){
-    var sym=(lotForm.symbol||"").trim().toUpperCase();var sh=Number(lotForm.shares),cost=Number(lotForm.cost);
-    if(!sym){toast("Enter a ticker");return;}if(isNaN(sh)||sh<=0){toast("Enter share count");return;}if(isNaN(cost)||cost<0){toast("Enter cost/share");return;}
-    var lot={id:"l"+Date.now(),symbol:sym,shares:sh,cost:cost,ccy:lotForm.ccy||"USD",date:lotForm.date||todayStr()};
-    onUpdate({...data,holdings:holdings.concat([lot])});setLotForm({symbol:"",shares:"",cost:"",ccy:lotForm.ccy||"USD",date:""});
-    if(!quotes[sym])setSelected(sym);toast(sym+" lot added","success");
-  }
-  function removeLot(id){onUpdate({...data,holdings:holdings.filter(function(l){return l.id!==id;})});}
-  function recordSale(symbol){
-    var sh=Number(sellForm.shares),px=Number(sellForm.price);
-    if(isNaN(sh)||sh<=0){toast("Enter shares sold");return;}if(isNaN(px)||px<0){toast("Enter sale price");return;}
-    var pos=positions.filter(function(p){return p.symbol===symbol;})[0];
-    var sale={id:"s"+Date.now(),symbol:symbol,shares:sh,price:px,ccy:(pos&&pos.ccy)||"USD",date:todayStr()};
-    onUpdate({...data,sales:sales.concat([sale])});setSellFor(null);setSellForm({shares:"",price:""});toast("Sale recorded","success");
-  }
-  function setBase(c){onUpdate({...data,baseCurrency:c});}
-  function saveNote(sym,text){var n={...notes};if(text&&text.trim())n[sym]=text.trim();else delete n[sym];onUpdate({...data,notes:n});setNoteDraft(null);toast("Thesis saved","success");}
-  function setManual(sym,val){var m={...manualPx};var n=Number(val);if(n>0)m[sym]=n;else delete m[sym];onUpdate({...data,manualPx:m});toast(n>0?"Manual price set":"Manual price cleared","success");}
-
-  // ── keys ──
-  function saveKeys(){
-    var f=(finnKey||"").trim(),t=(tdKey||"").trim();
-    if(f){if(MS&&MS.setKey)MS.setKey(f);else{try{localStorage.setItem("__finnhub_key__",f);}catch(_){}}}
-    if(t){if(MS&&MS.setTdKey)MS.setTdKey(t);else{try{localStorage.setItem("__twelvedata_key__",t);}catch(_){}}}
-    setDemo(MS?MS.isDemo():false);setShowKey(false);setFinnKey("");setTdKey("");
-    if(MS&&MS.clearCache)MS.clearCache();setCandleMap({});setQuotes({});
-    toast("Keys saved — loading live data","success");setTimeout(loadQuotes,80);
-  }
-  function clearKeys(){if(MS){if(MS.setKey)MS.setKey("");if(MS.setTdKey)MS.setTdKey("");if(MS.clearCache)MS.clearCache();}setDemo(true);setCandleMap({});setQuotes({});toast("Reverted to demo mode");setTimeout(loadQuotes,80);}
-
-  // ── AI (reuses the app's Gemini key) ──
-  function askGemini(title,prompt){
-    var gkey="";try{gkey=(localStorage.getItem("__gemini_key__")||"").trim();}catch(_){}
-    if(!gkey){setAi({loading:false,text:"",err:"No Gemini API key set. Add it in Logs → Settings to enable AI.",title:title});return;}
-    setAi({loading:true,text:"",err:"",title:title});
-    fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(gkey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})})
-      .then(function(r){if(!r.ok)throw new Error("Gemini "+r.status);return r.json();})
-      .then(function(j){var t=(((j.candidates||[])[0]||{}).content||{}).parts||[];var out=t.map(function(p){return p.text||"";}).join("").trim();setAi({loading:false,text:out||"(no response)",err:"",title:title});})
-      .catch(function(e){setAi({loading:false,text:"",err:"AI error: "+(e.message||e),title:title});});
-  }
-  function aiPortfolioReview(){
-    if(!openPositions.length){toast("Add holdings first");return;}
-    var rows=openPositions.map(function(p){var q=quotes[p.symbol];var px=invQPrice(q);var val=px!==null?px*p.netShares*fx(p.ccy):0;var w=portValue>0?(val/portValue*100):0;var prof=profiles[p.symbol]||{};return "- "+p.symbol+" ("+(prof.industry||"?")+"): "+w.toFixed(1)+"% of portfolio, "+(px!==null?invPct(((px-p.avgCost)/p.avgCost)*100):"?")+" unrealized";}).join("\n");
-    var prompt="You are a level-headed portfolio reviewer for a personal dashboard. Base currency "+baseCcy+". Portfolio value "+invMoney(portValue,baseCcy)+", unrealized "+invPct(unrealizedPct)+". Holdings:\n"+rows+"\n\nIn 4-6 short bullets: assess concentration and sector/diversification risk, flag the biggest risks, and note 1-2 things to watch. Plain English. End with: 'Not financial advice.'";
-    askGemini("Portfolio health-check",prompt);
-  }
-  function aiThesisCheck(){
-    if(!selected)return;var q=quotes[selected]||{};var m=metrics[selected]||{};var note=notes[selected]||"";
-    var heads=(news||[]).slice(0,4).map(function(x){return "- "+(x.headline||"");}).join("\n");
-    var prompt="You are a skeptical devil's-advocate analyst. The user's investment thesis for "+selected+" is:\n\""+(note||"(none written)")+"\"\n\nCurrent: price "+invFmt(invQPrice(q))+" ("+invPct(invQPct(q))+" today), P/E "+(m.peTTM!=null?m.peTTM:"?")+", rev growth "+(m.revenueGrowth!=null?m.revenueGrowth+"%":"?")+".\nRecent headlines:\n"+heads+"\n\nIn 4-6 bullets: does the thesis still hold? What would challenge it? What's the strongest bear case? Plain English. End with: 'Not financial advice.'";
-    askGemini("Thesis check — "+selected,prompt);
-  }
-  function aiDailyDigest(){
-    var movers=allSymbols.map(function(s){var q=quotes[s];var pct=invQPct(q);return pct===null?null:{s:s,pct:pct};}).filter(Boolean).sort(function(a,b){return Math.abs(b.pct)-Math.abs(a.pct);}).slice(0,6);
-    if(!movers.length){toast("No data yet");return;}
-    var body=movers.map(function(m){return "- "+m.s+": "+invPct(m.pct)+" today";}).join("\n");
-    var earn=allSymbols.map(function(s){var e=earnings[s];return e&&e.next?("- "+s+" earnings "+e.next.date):null;}).filter(Boolean).join("\n");
-    var prompt="You are a calm morning-briefing writer for a personal investing dashboard. Summarize today's watchlist & holdings in 3-5 short bullets — what moved and any notable context. Keep it low-anxiety, factual.\n\nMovers:\n"+body+(earn?("\n\nUpcoming earnings:\n"+earn):"")+"\n\nEnd with: 'Not financial advice.'";
-    askGemini("Daily digest",prompt);
-  }
-
-  // ── derived views ──
-  var selCloses=candleMap[selected]||[];
-  var rangedSel=range&&selCloses.length>range?selCloses.slice(-range):selCloses;
-  var rangedBench=benchCloses&&range&&benchCloses.length>range?benchCloses.slice(-range):benchCloses;
-  var selQuote=selected?quotes[selected]:null;var selProf=selected?profiles[selected]:null;var selM=selected?metrics[selected]:null;
-
-  // portfolio value series for hero sparkline
-  function portfolioSeries(nPts){
-    var lens=openPositions.map(function(p){return (candleMap[p.symbol]||[]).length;}).filter(function(l){return l>1;});
-    if(!lens.length)return [];
-    var n=Math.min.apply(null,lens);if(nPts)n=Math.min(n,nPts);
-    var out=[];
-    for(var i=0;i<n;i++){var sum=0,any=false;openPositions.forEach(function(p){var a=candleMap[p.symbol]||[];if(a.length<2)return;var v=a[a.length-n+i];if(v==null||isNaN(v))return;sum+=v*p.netShares*fx(p.ccy);any=true;});if(any)out.push(sum);}
-    return out;
-  }
-  var heroSeries=portfolioSeries(range||90);
-  var heroDeltaPct=heroSeries.length>1?((heroSeries[heroSeries.length-1]/heroSeries[0])-1)*100:null;
-
-  // allocation slices
-  function allocSlices(){
-    var agg={};
-    openPositions.forEach(function(p){var px=effPx(p.symbol);if(px===null)return;var val=px*p.netShares*fx(p.ccy);var key=allocMode==="sector"?((profiles[p.symbol]&&profiles[p.symbol].industry)||"Other"):p.symbol;agg[key]=(agg[key]||0)+val;});
-    var PAL=["#5b8cff","#69f0ae","#ffd166","#ff9a3c","#c58cff","#4dd0e1","#ff6b6b","#9ccc65","#f06292","#7986cb"];
-    return Object.keys(agg).map(function(k,i){return{label:k,value:agg[k],color:PAL[i%PAL.length]};}).sort(function(a,b){return b.value-a.value;});
-  }
-  var slices=allocSlices();var sliceTotal=slices.reduce(function(a,s){return a+s.value;},0);
-
-  var RANGES=[["1M",22],["3M",66],["6M",132],["1Y",252],["ALL",0]];
-
-  return (
-    <div style={{fontVariantNumeric:"tabular-nums",fontFeatureSettings:'"tnum"'}}>
-      {/* Header */}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:6,flexWrap:"wrap"}}>
-        <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <h2 style={{fontSize:20,fontWeight:700,color:T.text,margin:0,letterSpacing:"-0.02em"}}>Invest</h2>
-          <span title={demo?"No keys — demo data":"Live data"} style={{fontSize:9.5,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",padding:"3px 8px",borderRadius:999,border:"0.5px solid "+(demo?"rgba(255,209,102,0.4)":"rgba(105,240,174,0.4)"),background:demo?"rgba(255,209,102,0.12)":"rgba(105,240,174,0.12)",color:demo?T.warn:T.success}}>{demo?"Demo data":"Live · delayed"}</span>
-        </div>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <div style={segWrap}><button style={segBtn(baseCcy==="AUD")} onClick={function(){setBase("AUD");}}>AUD</button><button style={segBtn(baseCcy==="USD")} onClick={function(){setBase("USD");}}>USD</button></div>
-          <button style={iGhost} onClick={loadQuotes} disabled={loading}>{loading?"…":"↻"}</button>
-          <button style={iGhost} onClick={function(){setShowKey(!showKey);}}>{demo?"Add keys":"Keys"}</button>
-        </div>
-      </div>
-      <div style={{fontSize:11,color:T.text3,marginBottom:14,lineHeight:1.5}}>Personal decision-support, not financial advice. Prices delayed 15+ min.{refreshedAt&&" · Updated "+refreshedAt.toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"})}</div>
-
-      {/* Keys */}
-      {showKey&&<div style={iCard()}>
-        <div style={{fontSize:13,fontWeight:600,color:T.text,marginBottom:8}}>API keys (stored only in this browser)</div>
-        <div style={{fontSize:11,color:T.text3,marginBottom:6}}>Finnhub — quotes, fundamentals, ratings, news (finnhub.io, free 60/min)</div>
-        <input style={{...iInp,marginBottom:10}} type="password" placeholder="Finnhub key…" value={finnKey} onChange={function(e){setFinnKey(e.target.value);}}/>
-        <div style={{fontSize:11,color:T.text3,marginBottom:6}}>Twelve Data — price charts & benchmarks (twelvedata.com, free 800/day). Finnhub's chart endpoint is premium, so charts use this.</div>
-        <input style={{...iInp,marginBottom:10}} type="password" placeholder="Twelve Data key…" value={tdKey} onChange={function(e){setTdKey(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter")saveKeys();}}/>
-        <div style={{display:"flex",gap:8}}><button style={iBtn} onClick={saveKeys}>Save</button>{!demo&&<button style={iGhost} onClick={clearKeys}>Use demo</button>}</div>
-      </div>}
-
-      {/* HERO */}
-      <div style={iCard({paddingBottom:heroSeries.length>1?8:18})}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:10}}>
-          <div>
-            <div style={iStatLabel}>Portfolio value · {baseCcy}</div>
-            <div style={{fontSize:mob?30:38,fontWeight:700,color:T.text,letterSpacing:"-0.03em",lineHeight:1.05,transition:"color .3s"}}>{invMoney(portValue,baseCcy)}</div>
-            <div style={{display:"flex",gap:8,marginTop:6,flexWrap:"wrap"}}>
-              <span style={{fontSize:12,fontWeight:600,padding:"3px 9px",borderRadius:999,background:todayChange>=0?"rgba(105,240,174,0.14)":"rgba(255,107,107,0.14)",color:todayChange>=0?T.success:T.danger}}>{todayChange>=0?"▲":"▼"} {invMoney(Math.abs(todayChange),baseCcy)} ({invPct(todayPct)}) today</span>
-              <span style={{fontSize:12,fontWeight:600,padding:"3px 9px",borderRadius:999,background:"rgba(255,255,255,0.05)",color:unrealized>=0?T.success:T.danger}}>{unrealized>=0?"+":""}{invMoney(unrealized,baseCcy)} ({invPct(unrealizedPct)}) unreal.</span>
-              {realized!==0&&<span style={{fontSize:12,fontWeight:600,padding:"3px 9px",borderRadius:999,background:"rgba(255,255,255,0.05)",color:realized>=0?T.success:T.danger}}>{realized>=0?"+":""}{invMoney(realized,baseCcy)} realized</span>}
-            </div>
-          </div>
-          <div style={segWrap}>{RANGES.map(function(r){return <button key={r[0]} style={segBtn(range===r[1])} onClick={function(){setRange(r[1]);}}>{r[0]}</button>;})}</div>
-        </div>
-        {heroSeries.length>1&&<div style={{marginTop:10,marginLeft:-4,marginRight:-4}}><InvChart closes={heroSeries} h={mob?70:96} accent={heroDeltaPct>=0?"#69f0ae":"#ff6b6b"}/></div>}
-        {!heroSeries.length&&openPositions.length>0&&<div style={{fontSize:10,color:T.text3,marginTop:8}}>Add a Twelve Data key for a live portfolio trend chart.</div>}
-      </div>
-
-      {/* Allocation */}
-      {openPositions.length>0&&<div style={iCard()}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-          <div style={{fontSize:13,fontWeight:600,color:"#cdd5e2"}}>Allocation</div>
-          <div style={segWrap}><button style={segBtn(allocMode==="position")} onClick={function(){setAllocMode("position");}}>Position</button><button style={segBtn(allocMode==="sector")} onClick={function(){setAllocMode("sector");}}>Sector</button></div>
-        </div>
-        <div style={{display:"flex",gap:20,alignItems:"center",flexWrap:mob?"wrap":"nowrap"}}>
-          <InvDonut slices={slices} size={mob?130:150}/>
-          <div style={{flex:1,minWidth:180}}>
-            {slices.slice(0,8).map(function(s,i){var pctv=sliceTotal>0?(s.value/sliceTotal*100):0;return (
-              <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
-                <span style={{width:9,height:9,borderRadius:2,background:s.color,flexShrink:0}}/>
-                <span style={{fontSize:12,color:T.text,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.label}</span>
-                <span style={{fontSize:12,color:T.text2,fontWeight:600}}>{pctv.toFixed(1)}%</span>
-                <span style={{fontSize:11,color:T.text3,minWidth:64,textAlign:"right"}}>{invCompact(s.value,baseCcy)}</span>
-              </div>
-            );})}
-          </div>
-        </div>
-      </div>}
-
-      {/* Portfolio / holdings */}
-      <div style={iCard()}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-          <div style={{fontSize:13,fontWeight:600,color:"#cdd5e2"}}>Holdings</div>
-          <div style={{fontSize:10,color:T.text3}}>{openPositions.length} open{holdings.length>priced&&priced<openPositions.length?" · "+(openPositions.length-priced)+" unpriced":""}</div>
-        </div>
-        {openPositions.length===0&&<div style={{fontSize:12,color:T.text3,padding:"4px 2px 10px"}}>No holdings yet. Add a lot below — enter each buy separately to track cost basis.</div>}
-        {openPositions.map(function(p){
-          var q=quotes[p.symbol];var px=effPx(p.symbol);var r=fx(p.ccy);var man=isManual(p.symbol);
-          var val=px!==null?px*p.netShares*r:null;var g=px!==null?(px-p.avgCost)*p.netShares*r:null;var gp=p.avgCost>0&&px!==null?((px-p.avgCost)/p.avgCost)*100:null;
-          var open=expanded===p.symbol;var spark=candleMap[p.symbol]||[];
-          return (
-            <div key={p.symbol} style={{borderRadius:12,marginBottom:8,background:selected===p.symbol?"rgba(91,140,255,0.08)":"rgba(255,255,255,0.03)",border:"0.5px solid rgba(255,255,255,0.07)",overflow:"hidden"}}>
-              <div className="glow-item" onClick={function(){setSelected(p.symbol);setExpanded(open?null:p.symbol);}} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 12px",cursor:"pointer"}}>
-                <div style={{minWidth:64}}><div style={{fontSize:13,fontWeight:700,color:T.text}}>{p.symbol}</div><div style={{fontSize:10,color:T.text3}}>{invFmt(p.netShares,p.netShares%1?4:0)} @ {invMoney(p.avgCost,p.ccy==="USD"?"USD":p.ccy)} {p.ccy}</div></div>
-                {!mob&&<InvSpark closes={spark.slice(-40)}/>}
-                <div style={{flex:1}}/>
-                <div style={{textAlign:"right"}}><div style={{fontSize:13,fontWeight:600,color:val!==null?T.text:T.text3}}>{val!==null?invMoney(val,baseCcy):"unpriced"}{man&&<span style={{fontSize:9,fontWeight:600,color:T.text3,marginLeft:5}}>· manual</span>}</div><div style={{fontSize:11,fontWeight:600,color:g===null?T.text3:(g>=0?T.success:T.danger)}}>{g===null?(loading?"…":"tap to set price"):((g>=0?"▲ ":"▼ ")+invMoney(Math.abs(g),baseCcy)+" "+(gp!==null?invPct(gp):""))}</div></div>
-                <span style={{color:T.text3,fontSize:12,transform:open?"rotate(90deg)":"none",transition:"transform .2s"}}>›</span>
-              </div>
-              {open&&<div style={{padding:"0 12px 12px",borderTop:"0.5px solid rgba(255,255,255,0.06)"}}>
-                <div style={{fontSize:10,color:T.text3,margin:"10px 0 6px",textTransform:"uppercase",letterSpacing:"0.05em"}}>Lots</div>
-                {p.lots.map(function(l){return <div key={l.id} style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:T.text2,padding:"4px 0"}}><span style={{flex:1}}>{invFmt(l.shares,l.shares%1?4:0)} @ {invMoney(l.cost,l.ccy)} {l.ccy} · {l.date}</span><button onClick={function(e){e.stopPropagation();removeLot(l.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:14}}>×</button></div>;})}
-                {p.sold>0&&<div style={{fontSize:10,color:T.text3,marginTop:4}}>{invFmt(p.sold,0)} shares sold (realized tracked above)</div>}
-                <div style={{fontSize:10,color:T.text3,margin:"12px 0 6px",textTransform:"uppercase",letterSpacing:"0.05em"}}>Manual price {man?"(in use)":(invValidPx(quotes[p.symbol])!==null?"(override)":"")}</div>
-                <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-                  <input style={{...iInp,flex:"0 1 120px"}} type="number" step="any" placeholder={"Price ("+p.ccy+")"} value={mDraft[p.symbol]!==undefined?mDraft[p.symbol]:(manualPx[p.symbol]||"")} onChange={function(e){var d={...mDraft};d[p.symbol]=e.target.value;setMDraft(d);}} onKeyDown={function(e){if(e.key==="Enter")setManual(p.symbol,e.target.value);}}/>
-                  <button style={iGhost} onClick={function(){setManual(p.symbol,mDraft[p.symbol]!==undefined?mDraft[p.symbol]:(manualPx[p.symbol]||""));}}>Set</button>
-                  {Number(manualPx[p.symbol])>0&&<button style={iGhost} onClick={function(){var d={...mDraft};d[p.symbol]="";setMDraft(d);setManual(p.symbol,"");}}>Clear</button>}
-                </div>
-                <div style={{fontSize:10,color:T.text3,marginTop:5}}>For ASX / unlisted / crypto the free APIs can't fetch. Flows into value, P&L & allocation.</div>
-                {sellFor===p.symbol?
-                  <div style={{display:"flex",gap:6,marginTop:8,flexWrap:"wrap"}}>
-                    <input style={{...iInp,flex:"1 1 80px"}} type="number" step="any" placeholder="Shares" value={sellForm.shares} onChange={function(e){setSellForm({...sellForm,shares:e.target.value});}}/>
-                    <input style={{...iInp,flex:"1 1 90px"}} type="number" step="any" placeholder={"Price ("+p.ccy+")"} value={sellForm.price} onChange={function(e){setSellForm({...sellForm,price:e.target.value});}}/>
-                    <button style={iBtn} onClick={function(){recordSale(p.symbol);}}>Record sale</button>
-                    <button style={iGhost} onClick={function(){setSellFor(null);}}>Cancel</button>
-                  </div>
-                  :<button style={{...iGhost,marginTop:8}} onClick={function(){setSellFor(p.symbol);setSellForm({shares:"",price:invFmt(px,2)});}}>Record a sale</button>}
-              </div>}
-            </div>
-          );
-        })}
-        {/* Add lot */}
-        <div style={{display:"flex",gap:6,marginTop:openPositions.length?12:4,flexWrap:"wrap"}}>
-          <input style={{...iInp,flex:mob?"1 1 100%":"1 1 80px",textTransform:"uppercase"}} placeholder="Ticker" value={lotForm.symbol} onChange={function(e){setLotForm({...lotForm,symbol:e.target.value});}}/>
-          <input style={{...iInp,flex:"1 1 70px"}} type="number" step="any" placeholder="Shares" value={lotForm.shares} onChange={function(e){setLotForm({...lotForm,shares:e.target.value});}}/>
-          <input style={{...iInp,flex:"1 1 80px"}} type="number" step="any" placeholder="Cost/sh" value={lotForm.cost} onChange={function(e){setLotForm({...lotForm,cost:e.target.value});}}/>
-          <select style={{...iInp,flex:"1 1 70px"}} value={lotForm.ccy} onChange={function(e){setLotForm({...lotForm,ccy:e.target.value});}}><option>USD</option><option>AUD</option><option>EUR</option><option>GBP</option></select>
-          <input style={{...iInp,flex:"1 1 110px"}} type="date" value={lotForm.date} onChange={function(e){setLotForm({...lotForm,date:e.target.value});}}/>
-          <button style={iBtn} onClick={addLot}>Add lot</button>
-        </div>
-        <div style={{fontSize:10,color:T.text3,marginTop:8}}>Non-US? Add the exchange suffix — e.g. <b>CBA.AX</b> for ASX (also .L London, .TO Toronto, .HK Hong Kong). Needs a Twelve Data key.</div>
-      </div>
-
-      {/* Watchlist */}
-      <div style={iCard()}>
-        <div style={{fontSize:13,fontWeight:600,color:"#cdd5e2",marginBottom:12}}>Watchlist</div>
-        <div style={{position:"relative",marginBottom:watchlist.length?14:2}}>
-          <div style={{display:"flex",gap:6}}>
-            <input style={{...iInp,flex:1,textTransform:"uppercase"}} placeholder="Add ticker or search…" value={addSym} onChange={function(e){runSearch(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter"){addToWatchlist(addSym);}}}/>
-            <button style={iBtn} onClick={function(){addToWatchlist(addSym);}}>Add</button>
-          </div>
-          {searchRes.length>0&&<div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:20,marginTop:4,background:"rgba(18,22,42,0.98)",border:"0.5px solid rgba(255,255,255,0.14)",borderRadius:12,overflow:"hidden",boxShadow:cardShadow}}>
-            {searchRes.map(function(rr){return <div key={rr.symbol} onClick={function(){addToWatchlist(rr.symbol);}} style={{padding:"9px 12px",cursor:"pointer",display:"flex",gap:8}} onMouseOver={function(e){e.currentTarget.style.background="rgba(91,140,255,0.10)";}} onMouseOut={function(e){e.currentTarget.style.background="transparent";}}><span style={{fontSize:12,fontWeight:700,color:T.text,minWidth:54}}>{rr.symbol}</span><span style={{fontSize:11,color:T.text3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{rr.description||""}</span></div>;})}
-          </div>}
-          {searching&&<div style={{fontSize:10,color:T.text3,marginTop:4}}>Searching…</div>}
-        </div>
-        {watchlist.length===0&&<div style={{fontSize:12,color:T.text3,padding:"6px 2px"}}>No tickers yet. Add one above to start tracking.</div>}
-        {watchlist.map(function(w){
-          var q=quotes[w.symbol];var px=invQPrice(q);var pct=invQPct(q);var spark=candleMap[w.symbol]||[];
-          return (
-            <div key={w.symbol} onClick={function(){setSelected(w.symbol);}} className="glow-item" style={{display:"flex",alignItems:"center",gap:10,padding:"11px 12px",borderRadius:12,marginBottom:7,cursor:"pointer",background:selected===w.symbol?"rgba(91,140,255,0.10)":"rgba(255,255,255,0.03)",border:"0.5px solid rgba(255,255,255,0.07)"}}>
-              <div style={{minWidth:58}}><div style={{fontSize:14,fontWeight:700,color:T.text}}>{w.symbol}</div><div style={{fontSize:10,color:T.text3,maxWidth:mob?90:150,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{(profiles[w.symbol]&&profiles[w.symbol].name)||""}</div></div>
-              {!mob&&<InvSpark closes={spark.slice(-40)}/>}
-              <div style={{flex:1}}/>
-              <div style={{textAlign:"right"}}><div style={{fontSize:14,fontWeight:600,color:T.text}}>{px!==null?"$"+invFmt(px):(loading?"…":"—")}</div><div style={{fontSize:11,fontWeight:600,color:pct===null?T.text3:(pct>=0?T.success:T.danger)}}>{pct!==null?(pct>=0?"▲ ":"▼ ")+invPct(pct).replace("+",""):"—"}</div></div>
-              <button onClick={function(e){e.stopPropagation();removeFromWatchlist(w.symbol);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:16,padding:"0 4px"}}>×</button>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Detail */}
-      {selected&&<div style={iCard()}>
-        <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,marginBottom:12,flexWrap:"wrap"}}>
-          <div>
-            <div style={{display:"flex",alignItems:"center",gap:9}}><span style={{fontSize:18,fontWeight:700,color:T.text}}>{selected}</span>{selProf&&selProf.name&&<span style={{fontSize:12,color:T.text3}}>{selProf.name}</span>}</div>
-            <div style={{display:"flex",alignItems:"baseline",gap:10,marginTop:3}}><span style={{fontSize:24,fontWeight:700,color:T.text,letterSpacing:"-0.02em"}}>{invQPrice(selQuote)!==null?"$"+invFmt(invQPrice(selQuote)):"—"}</span><span style={{fontSize:13,fontWeight:600,color:invQPct(selQuote)===null?T.text3:(invQPct(selQuote)>=0?T.success:T.danger)}}>{invQChg(selQuote)!==null?((invQChg(selQuote)>=0?"+":"")+invFmt(invQChg(selQuote))):""} {invPct(invQPct(selQuote))}</span></div>
-          </div>
-          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-            <button style={{...iGhost,display:"flex",alignItems:"center",gap:5}} onClick={aiThesisCheck} disabled={ai.loading}><UIcon name="sparkle" size={12}/>Thesis check</button>
-            <button style={{...iBtn,display:"flex",alignItems:"center",gap:6}} onClick={function(){askGemini("Explain — "+selected,"Explain "+selected+" ("+((selProf&&selProf.name)||selected)+") to a long-term retail investor in 4-6 short bullets: what it does, what the price move & headlines suggest, and what to watch. End with 'Not financial advice.'");}} disabled={ai.loading}><UIcon name={ai.loading?"clock":"sparkle"} size={13}/>{ai.loading?"…":"Explain"}</button>
-          </div>
-        </div>
-
-        {/* chart + benchmark */}
-        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6,flexWrap:"wrap"}}>
-          <div style={segWrap}>{RANGES.map(function(r){return <button key={r[0]} style={segBtn(range===r[1])} onClick={function(){setRange(r[1]);}}>{r[0]}</button>;})}</div>
-          <span style={{fontSize:10,color:T.text3}}>vs</span>
-          <input style={{...iInp,width:78,padding:"5px 8px",textTransform:"uppercase"}} value={bench} onChange={function(e){setBench(e.target.value.toUpperCase());}}/>
-        </div>
-        {rangedSel.length>1?
-          <InvChart series={[{closes:rangedSel,color:"#5b8cff",name:selected,label:"primary"},{closes:rangedBench&&rangedBench.length>1?rangedBench:null,color:"#8f97a6",name:bench,label:"benchmark"}].filter(function(s){return s.closes;})} h={mob?160:210} mob={mob}/>
-          :<div style={{height:mob?160:210,display:"flex",alignItems:"center",justifyContent:"center",color:T.text3,fontSize:12,textAlign:"center"}}>No chart data. {demo?"":"Add a Twelve Data key for live charts."}</div>}
-
-        {/* valuation snapshot */}
-        {selM&&<div style={{marginTop:14}}>
-          <div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>Valuation</div>
-          <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr 1fr":"repeat(4,1fr)",gap:10}}>
-            {[["P/E",selM.peTTM],["P/S",selM.ps],["Net margin",selM.netMargin!=null?selM.netMargin+"%":null],["ROE",selM.roe!=null?selM.roe+"%":null],["Beta",selM.beta],["Rev growth",selM.revenueGrowth!=null?selM.revenueGrowth+"%":null],["Div yield",selM.dividendYield!=null?selM.dividendYield+"%":null],["EPS",selM.eps]].map(function(kv,i){return <div key={i}><div style={iStatLabel}>{kv[0]}</div><div style={{fontSize:15,fontWeight:600,color:T.text}}>{kv[1]==null||kv[1]===""?"—":(typeof kv[1]==="number"?invFmt(kv[1]):kv[1])}</div></div>;})}
-          </div>
-          {selM.week52Low!=null&&selM.week52High!=null&&invQPrice(selQuote)!==null&&(function(){var lo=selM.week52Low,hi=selM.week52High,cur=invQPrice(selQuote);var pos=Math.max(0,Math.min(100,((cur-lo)/((hi-lo)||1))*100));return (
-            <div style={{marginTop:12}}><div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:T.text3,marginBottom:4}}><span>52wk low ${invFmt(lo)}</span><span>52wk high ${invFmt(hi)}</span></div><div style={{position:"relative",height:6,borderRadius:3,background:"rgba(255,255,255,0.08)"}}><div style={{position:"absolute",left:pos+"%",top:-3,width:3,height:12,borderRadius:2,background:T.accent,transform:"translateX(-50%)"}}/></div></div>
-          );})()}
-        </div>}
-
-        {/* analyst ratings + price target */}
-        {(rec[selected]||ptarget[selected])&&<div style={{marginTop:16,display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:16}}>
-          {rec[selected]&&<div><div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>Analyst ratings</div><InvRatingBar rec={rec[selected]}/></div>}
-          {ptarget[selected]&&ptarget[selected].targetMean!=null&&(function(){var t=ptarget[selected];var cur=invQPrice(selQuote);var up=cur!==null&&t.targetMean?((t.targetMean-cur)/cur*100):null;return (
-            <div><div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>Price target</div><div style={{fontSize:20,fontWeight:700,color:T.text}}>${invFmt(t.targetMean)} <span style={{fontSize:12,fontWeight:600,color:up==null?T.text3:(up>=0?T.success:T.danger)}}>{up!=null?"("+invPct(up)+")":""}</span></div><div style={{fontSize:10,color:T.text3,marginTop:2}}>Range ${invFmt(t.targetLow)} – ${invFmt(t.targetHigh)}</div></div>
-          );})()}
-        </div>}
-
-        {/* earnings */}
-        {earnings[selected]&&(earnings[selected].next||(earnings[selected].recent&&earnings[selected].recent.length))&&<div style={{marginTop:16}}>
-          <div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>Earnings{earnings[selected].next?" · next "+earnings[selected].next.date:""}</div>
-          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{(earnings[selected].recent||[]).map(function(e,i){var beat=e.surprisePercent!=null&&e.surprisePercent>=0;return <span key={i} style={{fontSize:10,padding:"4px 8px",borderRadius:8,background:e.surprisePercent==null?"rgba(255,255,255,0.05)":(beat?"rgba(105,240,174,0.12)":"rgba(255,107,107,0.12)"),color:e.surprisePercent==null?T.text3:(beat?T.success:T.danger)}}>{e.period||"Q"} {e.surprisePercent!=null?(e.surprisePercent>=0?"+":"")+e.surprisePercent+"%":""}</span>;})}</div>
-        </div>}
-
-        {/* thesis note */}
-        <div style={{marginTop:16}}>
-          <div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>My thesis</div>
-          {noteDraft!==null?
-            <div><textarea style={{...iInp,minHeight:60,resize:"vertical",fontFamily:"inherit"}} value={noteDraft} onChange={function(e){setNoteDraft(e.target.value);}} placeholder="Why do you own / watch this? What would change your mind?"/><div style={{display:"flex",gap:6,marginTop:6}}><button style={iBtn} onClick={function(){saveNote(selected,noteDraft);}}>Save</button><button style={iGhost} onClick={function(){setNoteDraft(null);}}>Cancel</button></div></div>
-            :<div onClick={function(){setNoteDraft(notes[selected]||"");}} style={{fontSize:12,color:notes[selected]?T.text2:T.text3,lineHeight:1.5,cursor:"pointer",padding:"8px 10px",borderRadius:8,background:"rgba(255,255,255,0.03)",border:"0.5px dashed rgba(255,255,255,0.12)"}}>{notes[selected]||"Add your investment thesis…"}</div>}
-        </div>
-
-        {/* AI output */}
-        {(ai.text||ai.err)&&<div style={{marginTop:16,padding:"14px 16px",borderRadius:14,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.20)"}}>
-          <div style={{fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em",color:T.accent,marginBottom:8,display:"flex",alignItems:"center",gap:6}}><UIcon name="sparkle" size={12}/>{ai.title||"AI"}</div>
-          {ai.err?<div style={{fontSize:12,color:T.warn}}>{ai.err}</div>:<div style={{fontSize:12.5,color:T.text2,lineHeight:1.6,whiteSpace:"pre-wrap"}}>{ai.text}</div>}
-        </div>}
-
-        {/* news */}
-        {news.length>0&&<div style={{marginTop:16}}>
-          <div style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginBottom:8}}>Recent news</div>
-          {news.map(function(a,i){return <a key={i} href={a.url||"#"} target="_blank" rel="noopener noreferrer" style={{display:"block",padding:"9px 0",borderTop:i?"0.5px solid rgba(255,255,255,0.06)":"none",textDecoration:"none"}}><div style={{fontSize:12,color:T.text,lineHeight:1.4}}>{a.headline||"(untitled)"}</div><div style={{fontSize:10,color:T.text3,marginTop:2}}>{a.source||""}</div></a>;})}
-        </div>}
-      </div>}
-
-      {/* AI toolbar */}
-      <div style={iCard({display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"})}>
-        <span style={{fontSize:11,fontWeight:600,color:"#cdd5e2",marginRight:4}}>AI</span>
-        <button style={{...iGhost,display:"flex",alignItems:"center",gap:5}} onClick={aiPortfolioReview} disabled={ai.loading}><UIcon name="sparkle" size={12}/>Portfolio health-check</button>
-        <button style={{...iGhost,display:"flex",alignItems:"center",gap:5}} onClick={aiDailyDigest} disabled={ai.loading}><UIcon name="sparkle" size={12}/>Daily digest</button>
-        <span style={{fontSize:10,color:T.text3}}>Uses your Gemini key · grounded in your data</span>
-      </div>
-
-      <div style={{fontSize:10,color:T.text3,textAlign:"center",padding:"6px 0 20px",lineHeight:1.5}}>Data {demo?"is simulated (demo mode)":"via Finnhub + Twelve Data, delayed ≥15 min"}. Realized P&L uses average-cost basis. Personal, informational use only — not investment advice.</div>
-    </div>
-  );
-}
-
-function WorkSection({data,mob,onUpdate,onFlush,gcalEvents}){
-  mob=mob||false;
-  const [expandedShift,setExpandedShift]=useState(null);
-  const [logDraft,setLogDraft]=useState({notes:""});
-  // Live refs so the draft-autosave (which fires on close/unmount) reads current
-  // values instead of stale closure values captured when the shift was opened.
-  const _draftRef=useRef(logDraft);_draftRef.current=logDraft;
-  const [goalInput,setGoalInput]=useState("");
-  const [showSettings,setShowSettings]=useState(false);
-  const [cycleOffset,setCycleOffset]=useState(0);
-  const [taskInput,setTaskInput]=useState("");
-  const [taskTag,setTaskTag]=useState(null);
-  const [taskShiftDate,setTaskShiftDate]=useState(todayStr());
-  useEffect(function(){const first=(gcalEvents||[]).filter(isGoTabEvent).sort(function(a,b){return b.date.localeCompare(a.date);})[0];if(first)setTaskShiftDate(first.date);},[]);
-  // One-time migration: set the progressive cutoff to today (past shifts auto-count as worked,
-  // since Jayden's never missed one) and mark this month's Friday 11–12 meetings (~1/week) attended.
-  useEffect(function(){
-    if(data.attendanceMigrated||!(gcalEvents&&gcalEvents.length))return;
-    const today=todayStr();const month=today.slice(0,7);
-    const updates={...(data.shiftLogs||{})};
-    gcalEvents.filter(isGoTabEvent).forEach(function(ev){
-      if(classifyWorkEvent(ev)!=="meeting"||!ev.date.startsWith(month)||ev.date>today)return;
-      if(new Date(ev.date+"T12:00:00").getDay()!==5)return; // Friday → ~1 meeting/week
-      const k=shiftKey(ev);
-      if(updates[k]&&updates[k].attended!=null)return;
-      updates[k]={...(updates[k]||{}),attended:true,date:ev.date,time:ev.time};
-    });
-    onUpdate({...data,shiftLogs:updates,progressiveSince:today,attendanceMigrated:true});
-  },[gcalEvents]);
-  const wBtn={...btnGlass,padding:"5px 12px"};
-  const wBtnP={...btnGlassP};
-  const wInp={width:"100%",padding:"7px 10px",borderRadius:8,border:"0.5px solid rgba(255,255,255,0.14)",background:"rgba(255,255,255,0.05)",color:T.text,fontSize:12,boxSizing:"border-box"};
-  function wCard(ex){return{position:"relative",background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:20,padding:"18px 20px",marginBottom:12,boxShadow:cardShadow,...(ex||{})};}
-  const wGlassMini={background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:14,boxShadow:cardShadowSoft};
-  const wStatLabel={fontSize:10,fontWeight:600,color:"#8f97a6",textTransform:"uppercase",letterSpacing:"0.05em"};
-  const wST={fontSize:13,fontWeight:600,marginBottom:0,color:"#cdd5e2",letterSpacing:"-0.01em"};
-  function cellEdge(hex){return{borderBottom:"1.5px solid "+hex+"80",boxShadow:"inset 0 -5px 12px "+hex+"15"};}
-  const TAGS=[{label:"Issue resolved",col:"#69f0ae"},{label:"Escalated",col:"#ff6b6b"},{label:"Venue call",col:"#5b8cff"},{label:"Other",col:"#8f97a6"}];
-  const focusGoals=data.focusGoals||[];
-  const shiftLogs=data.shiftLogs||{};
-  const taskLog=data.taskLog||[];
-  const hrRate=Number(data.hourlyRate||0);
-  const payCycleDay=Number(data.payCycleDay||1);
-  function getPeriodRange(offset){
-    // Pay-cycle MONTH: from payCycleDay of one month through the day before the next month's payCycleDay.
-    // Clamp the anchor to each month's length so cycles tile with no gap/overlap (handles payCycleDay 29–31, Feb).
-    const today=new Date();let yr=today.getFullYear();let mo=today.getMonth();
-    if(today.getDate()<payCycleDay)mo-=1; // before this month's pay day → cycle began last month
-    function dim(y,m){return new Date(y,m+1,0).getDate();}
-    function anchor(y,m){return new Date(y,m,Math.min(payCycleDay,dim(y,m)));}
-    const start=anchor(yr,mo+offset);
-    const end=new Date(anchor(yr,mo+offset+1).getTime()-864e5); // day before next anchor
-    return{start:dStr(start),end:dStr(end)};
-  }
-  const {start:periodStart,end:periodEnd}=getPeriodRange(cycleOffset);
-  const progressiveSince=data.progressiveSince||"";
-  function entryFor(ev){return workEntryFor(ev,shiftLogs);}
-  function isCounted(ev){return isWorkEventCounted(ev,shiftLogs,progressiveSince);}
-  const isMeetingEv=function(ev){return classifyWorkEvent(ev)==="meeting";};
-  const periodScheduled=(gcalEvents||[]).filter(isGoTabEvent).filter(function(ev){return classifyWorkEvent(ev)!=="ignore";}).filter(function(ev){return ev.date>=periodStart&&ev.date<=periodEnd;}).sort(function(a,b){return a.date.localeCompare(b.date);});
-  const periodShifts=periodScheduled; // the list still renders every scheduled event, with worked state
-  // Keep live refs for the draft-autosave cleanup (runs on close/unmount with stale closures otherwise).
-  const _shiftLogsRef=useRef(shiftLogs);_shiftLogsRef.current=shiftLogs;
-  const _dataRef=useRef(data);_dataRef.current=data;
-  const _periodShiftsRef=useRef(periodShifts);_periodShiftsRef.current=periodShifts;
-  // Autosave the shift-diary draft when the row closes, switches, or the page unmounts —
-  // so typed text is never lost if you navigate away without clicking "Save & mark worked".
-  // Stored under draftNotes (NOT notes) so it does NOT mark the shift worked until you save.
-  useEffect(function(){
-    const key=expandedShift;
-    if(!key)return undefined;
-    return function persistDraftOnClose(){
-      const txt=((_draftRef.current&&_draftRef.current.notes)||"").trim();
-      if(!txt)return;
-      const sl=_shiftLogsRef.current||{};
-      const prev=sl[key]||{};
-      // Nothing new to keep: already committed as a real note, or draft unchanged.
-      if((prev.notes||"")===txt||(prev.draftNotes||"")===txt)return;
-      const ev=(_periodShiftsRef.current||[]).find(function(e){return shiftKey(e)===key;});
-      onUpdate({..._dataRef.current,shiftLogs:{...sl,[key]:{...prev,draftNotes:txt,date:prev.date||(ev&&ev.date),time:prev.time||(ev&&ev.time)}}});
-    };
-  },[expandedShift]);
-  const periodWorked=periodScheduled.filter(isCounted);
-  const scheduledMeetingCount=periodScheduled.filter(isMeetingEv).length;
-  const scheduledShiftCount=periodScheduled.length-scheduledMeetingCount;
-  const attendedMeetingCount=periodWorked.filter(isMeetingEv).length;
-  const workedShiftCount=periodWorked.length-attendedMeetingCount;
-  const periodNorm=periodWorked.reduce(function(a,ev){const p=shiftPay(ev.time);return a+(p?p.normalHrs:0);},0);
-  const periodPen=periodWorked.reduce(function(a,ev){const p=shiftPay(ev.time);return a+(p?p.penaltyHrs:0);},0);
-  const periodEquiv=periodWorked.reduce(function(a,ev){const p=shiftPay(ev.time);return a+(p?p.totalEquiv:0);},0);
-  const estimatedPay=hrRate>0?periodEquiv*hrRate:null;
-  const projectedEquiv=periodScheduled.reduce(function(a,ev){const p=shiftPay(ev.time);return a+(p?p.totalEquiv:0);},0);
-  const projectedPay=hrRate>0?projectedEquiv*hrRate:null;
-  function estimateTax(gross){if(gross<=18200)return gross*0.02;if(gross<=45000)return(gross-18200)*0.19+gross*0.02;if(gross<=135000)return 5092+(gross-45000)*0.30+gross*0.02;if(gross<=190000)return 32092+(gross-135000)*0.37+gross*0.02;return 52442+(gross-190000)*0.45+gross*0.02;}
-  const periodDays=Math.max(1,Math.round((new Date(periodEnd)-new Date(periodStart))/864e5)+1);
-  const annualGross=estimatedPay!=null?estimatedPay/periodDays*365:0;
-  const periodTax=estimatedPay!=null?estimateTax(annualGross)/365*periodDays:null;
-  const periodNet=estimatedPay!=null&&periodTax!=null?estimatedPay-periodTax:null;
-  const periodTaskCount=taskLog.filter(function(t){return t.shiftDate>=periodStart&&t.shiftDate<=periodEnd;}).length;
-  const recentShiftDates=(gcalEvents||[]).filter(isGoTabEvent).filter(function(ev){return classifyWorkEvent(ev)!=="ignore";}).sort(function(a,b){return b.date.localeCompare(a.date);}).slice(0,14).map(function(ev){return ev.date;});
-  function fmt$(n){return n!=null?"$"+n.toFixed(2):"—";}
-  function fmtPeriod(){const s=new Date(periodStart+"T12:00:00");const e=new Date(periodEnd+"T12:00:00");return s.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+" – "+e.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"});}
-  function openShift(ev){
-    const k=shiftKey(ev);
-    if(expandedShift===k){setExpandedShift(null);return;}
-    setExpandedShift(k);
-    const e=shiftLogs[k]||shiftLogs[ev.date]||{};
-    setLogDraft({notes:e.notes||e.draftNotes||""}); // fall back to an autosaved draft
-  }
-  function saveShiftLog(ev){
-    // Saving a shift diary = marking the shift WORKED. Force a journal note.
-    if(!logDraft.notes||!logDraft.notes.trim()){if(window.showToast)window.showToast("Add a note to mark this shift worked","warn");return;}
-    const k=ev?shiftKey(ev):expandedShift;
-    const prev=shiftLogs[k]||(ev?shiftLogs[ev.date]:null)||{};
-    // Commit notes + attended; drop draftNotes now that it's a real saved note.
-    const next={...shiftLogs,[k]:{...prev,notes:logDraft.notes,date:ev?ev.date:prev.date,time:ev?ev.time:prev.time,attended:true,draftNotes:undefined}};
-    if(ev&&k!==ev.date&&next[ev.date])delete next[ev.date]; // migrate legacy date-keyed entry onto the per-shift key
-    onUpdate({...data,shiftLogs:next});
-    if(onFlush)onFlush(); // push to the cloud now, not after the 2s debounce — survives an immediate refresh
-    setExpandedShift(null);
-    if(window.showToast)window.showToast("Shift marked worked","success");
-  }
-  // Set worked/attended on a shift or meeting. For meetings (no journal) and for un-marking a shift.
-  function setAttendance(ev,val){
-    const k=shiftKey(ev);
-    const prev=shiftLogs[k]||shiftLogs[ev.date]||{};
-    const next={...shiftLogs,[k]:{...prev,date:ev.date,time:ev.time,attended:val}};
-    if(k!==ev.date&&next[ev.date])delete next[ev.date];
-    onUpdate({...data,shiftLogs:next});
-    if(onFlush)onFlush(); // immediate cloud write
-  }
-  function addTask(){
-    if(!taskInput.trim()&&!taskTag)return;
-    const entry={id:Date.now(),shiftDate:taskShiftDate,text:taskInput.trim(),tag:taskTag,addedAt:todayStr()};
-    onUpdate({...data,taskLog:[...taskLog,entry]});
-    setTaskInput("");setTaskTag(null);
-    if(window.showToast)window.showToast("Task logged","success");
-  }
-  function removeTask(id){onUpdate({...data,taskLog:taskLog.filter(function(t){return t.id!==id;})});}
-  const tasksByDate=(function(){
-    const map={};
-    taskLog.forEach(function(t){if(!map[t.shiftDate])map[t.shiftDate]=[];map[t.shiftDate].push(t);});
-    return Object.keys(map).sort(function(a,b){return b.localeCompare(a);}).map(function(d){return{date:d,tasks:map[d]};});
-  }());
-  function addFocusGoal(){if(!goalInput.trim())return;onUpdate({...data,focusGoals:[...focusGoals,{id:Date.now(),text:goalInput.trim(),status:"active",addedAt:todayStr()}]});setGoalInput("");}
-  function toggleGoal(id){onUpdate({...data,focusGoals:focusGoals.map(function(g){return g.id===id?{...g,status:g.status==="done"?"active":"done"}:g;})});}
-  function removeGoal(id){onUpdate({...data,focusGoals:focusGoals.filter(function(g){return g.id!==id;})});}
-  return(
-    <div style={{maxWidth:mob?undefined:900}}>
-      <div className="card-rim" style={wCard({marginBottom:16})}>
-        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:16,paddingBottom:14,borderBottom:"0.5px solid "+T.border}}>
-          <button style={wBtn} onClick={function(){setCycleOffset(function(o){return o-1;});}}>&#8592; prev</button>
-          <div style={{flex:1,textAlign:"center",fontSize:13,fontWeight:700,color:T.text}}>{fmtPeriod()}</div>
-          <button style={wBtn} onClick={function(){setCycleOffset(function(o){return o+1;});}}>next &#8594;</button>
-          <button style={{...editPill,marginLeft:4}} onClick={function(){setShowSettings(function(v){return !v;});}}>
-            <UIcon name="gear" size={12}/> settings
-          </button>
-        </div>
-        {showSettings&&<div style={{display:"flex",gap:14,flexWrap:"wrap",alignItems:"center",marginBottom:14,paddingBottom:14,borderBottom:"0.5px solid "+T.border}}>
-          <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:11,color:T.text3}}>Rate $</span><input type="number" min={0} step={0.01} style={{...wInp,width:66,padding:"3px 6px",fontSize:11}} placeholder="0.00" value={hrRate||""} onChange={function(ev){onUpdate({...data,hourlyRate:Number(ev.target.value)||0});}}/><span style={{fontSize:11,color:T.text3}}>/hr</span></div>
-          <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontSize:11,color:T.text3}}>Pay cycle</span><input type="number" min={1} max={28} style={{...wInp,width:44,textAlign:"center",padding:"3px 6px",fontSize:11}} value={payCycleDay} onChange={function(ev){onUpdate({...data,payCycleDay:Math.max(1,Math.min(28,Number(ev.target.value)||1))});}}/><span style={{fontSize:11,color:T.text3}}>th of month</span></div>
-        </div>}
-        <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"repeat(3,1fr)",gap:10,marginBottom:10}}>
-          {[
-            {label:"Gross pay",value:fmt$(estimatedPay),sub:periodEquiv.toFixed(1)+"h · "+workedShiftCount+"/"+scheduledShiftCount+" shifts worked"+(projectedPay!=null&&projectedEquiv>periodEquiv+0.01?" · proj "+fmt$(projectedPay):""),edge:"#5b8cff"},
-            {label:"Est. tax",value:periodTax!=null?"−$"+periodTax.toFixed(2):"—",sub:hrRate>0?"ATO 2025-26 · annualised":"set rate in settings",edge:"#ff6b6b"},
-            {label:"Take-home",value:fmt$(periodNet),sub:"after est. tax",edge:"#69f0ae"}
-          ].map(function(c){return(
-            <div key={c.label} style={{...wGlassMini,padding:"16px 18px",...cellEdge(c.edge)}}>
-              <div style={{...wStatLabel,marginBottom:4}}>{c.label}</div>
-              <div style={{fontSize:mob?18:20,fontWeight:700,letterSpacing:"-0.02em",color:T.text,lineHeight:1.1,fontVariantNumeric:"tabular-nums"}}>{c.value}</div>
-              <div style={{fontSize:10,color:T.text3,marginTop:5}}>{c.sub}</div>
-            </div>
-          );})}
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:mob?"repeat(2,1fr)":"repeat(4,1fr)",gap:10}}>
-          {[
-            {label:"Standard hrs",value:periodNorm.toFixed(1)+"h",sub:"before 7pm · 1×",edge:"rgba(255,255,255,0.15)"},
-            {label:"Penalty hrs",value:periodPen.toFixed(1)+"h",sub:"after 7pm · 1.5×",edge:"#ffd166"},
-            {label:"Shifts",value:workedShiftCount+"/"+scheduledShiftCount,sub:scheduledMeetingCount>0?(attendedMeetingCount+"/"+scheduledMeetingCount+" meeting"+(scheduledMeetingCount!==1?"s":"")+" attended"):"worked / scheduled",edge:"rgba(255,255,255,0.15)"},
-            {label:"Tasks",value:String(periodTaskCount),sub:"logged this period",edge:"#c77dff"}
-          ].map(function(c){return(
-            <div key={c.label} style={{background:"rgba(225,234,255,0.07)",border:"0.5px solid rgba(255,255,255,0.10)",borderRadius:12,padding:"12px 14px",...cellEdge(c.edge)}}>
-              <div style={{...wStatLabel,marginBottom:4}}>{c.label}</div>
-              <div style={{fontSize:mob?14:16,fontWeight:700,letterSpacing:"-0.01em",color:T.text,lineHeight:1.1,fontVariantNumeric:"tabular-nums"}}>{c.value}</div>
-              <div style={{fontSize:10,color:T.text3,marginTop:4}}>{c.sub}</div>
-            </div>
-          );})}
-        </div>
-        <div style={{fontSize:9,color:T.text3,marginTop:10}}>Tax estimate only — actual PAYG may differ</div>
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"2fr 1fr",gap:12,alignItems:"start",marginBottom:12}}>
-        <div className="card-rim" style={wCard({marginBottom:0})}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-            <div style={wST}>Shifts</div>
-            <div style={{fontSize:9,color:T.text3}}>tap a shift → journal to mark worked</div>
-          </div>
-          {periodShifts.length===0
-            ?<div style={{fontSize:12,color:T.text2,padding:"20px 0",textAlign:"center"}}>{gcalEvents&&gcalEvents.length>0?"No GoTab shifts this period — use prev to look back":"Connect Google Calendar to see shifts"}</div>
-            :<div>
-              {periodShifts.map(function(ev){
-                const past=daysBetween(ev.date)<0;
-                const pay=shiftPay(ev.time);
-                const rowPay=hrRate>0&&pay?fmt$(pay.totalEquiv*hrRate):"—";
-                const d=new Date(ev.date+"T12:00:00");
-                const sk=shiftKey(ev);
-                const diary=(shiftLogs[sk]||shiftLogs[ev.date]||{}).notes||"";
-                const shiftTaskCount=taskLog.filter(function(t){return t.shiftDate===ev.date;}).length;
-                const isExp=expandedShift===sk;
-                const kind=classifyWorkEvent(ev);
-                const isMeeting=kind==="meeting";
-                const MEET="#ffa94d";
-                const counted=isCounted(ev);
-                const future=daysBetween(ev.date)>0;
-                const markedMissed=entryFor(ev).attended===false;
-                const dotCol=isMeeting?MEET:(!past?"#5b8cff":diary?"#69f0ae":T.text3);
-                const dotGlow=isMeeting?("0 0 6px "+MEET):(!past?"0 0 7px #5b8cff":diary?"0 0 7px #69f0ae":"none");
-                return(
-                  <div key={sk} style={{marginBottom:6}}>
-                    <div onClick={function(){if(!isMeeting)openShift(ev);}} style={{position:"relative",display:"flex",alignItems:"center",gap:10,padding:"9px 12px",paddingLeft:14,borderRadius:isExp?"10px 10px 0 0":8,background:isExp?"rgba(91,140,255,0.08)":(isMeeting?"rgba(255,169,77,0.05)":T.bg3),border:"0.5px solid "+(isExp?T.accent:(isMeeting?"rgba(255,169,77,0.35)":T.border)),borderBottom:isExp?"none":"0.5px solid "+(isMeeting?"rgba(255,169,77,0.35)":T.border),cursor:isMeeting?"default":"pointer",opacity:(past||markedMissed)&&!isExp?0.6:1,overflow:"hidden",transition:"background 0.12s,border 0.12s"}}>
-                      <div style={{position:"absolute",left:0,top:5,bottom:5,width:isMeeting?2:3,borderRadius:1,background:isMeeting?MEET:T.accent,opacity:past?0.45:0.85}}/>
-                      <div style={{flex:1,minWidth:0}}>
-                        <div style={{fontSize:11,fontWeight:600,color:T.text,marginBottom:2}}>{d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}</div>
-                        <div style={{fontSize:10,color:T.text2}}>{ev.time}</div>
-                      </div>
-                      {pay&&<div style={{display:"flex",gap:8,fontSize:10,flexShrink:0,color:T.text2}}>
-                        <span>{pay.normalHrs}h std</span>
-                        {pay.penaltyHrs>0&&<span>{pay.penaltyHrs}h pen</span>}
-                      </div>}
-                      <div style={{fontSize:12,fontWeight:700,color:counted?T.text:T.text3,flexShrink:0,minWidth:52,textAlign:"right",textDecoration:markedMissed?"line-through":"none"}}>{rowPay}</div>
-                      {isMeeting&&<span style={{fontSize:9,color:MEET,background:"rgba(255,169,77,0.12)",border:"0.5px solid rgba(255,169,77,0.3)",borderRadius:4,padding:"1px 5px",flexShrink:0,fontWeight:600}}>Meeting</span>}
-                      {shiftTaskCount>0&&<span style={{fontSize:9,color:"#c77dff",background:"rgba(199,125,255,0.12)",border:"0.5px solid rgba(199,125,255,0.25)",borderRadius:4,padding:"1px 5px",flexShrink:0}}>{shiftTaskCount} task{shiftTaskCount!==1?"s":""}</span>}
-                      {isMeeting
-                        ?<div style={{display:"flex",gap:4,flexShrink:0}} onClick={function(e){e.stopPropagation();}}>
-                          <button onClick={function(){setAttendance(ev,true);}} style={{fontSize:9,padding:"2px 7px",borderRadius:5,border:"0.5px solid "+(counted?"#69f0ae":"rgba(255,255,255,0.18)"),background:counted?"rgba(105,240,174,0.15)":"transparent",color:counted?"#69f0ae":T.text3,cursor:"pointer",fontWeight:600}}>Went</button>
-                          <button onClick={function(){setAttendance(ev,false);}} style={{fontSize:9,padding:"2px 7px",borderRadius:5,border:"0.5px solid "+(markedMissed?"#ff6b6b":"rgba(255,255,255,0.18)"),background:markedMissed?"rgba(255,107,107,0.12)":"transparent",color:markedMissed?"#ff6b6b":T.text3,cursor:"pointer",fontWeight:600}}>Skip</button>
-                        </div>
-                        :(counted
-                          ?<span style={{fontSize:9,color:"#69f0ae",background:"rgba(105,240,174,0.12)",border:"0.5px solid rgba(105,240,174,0.3)",borderRadius:4,padding:"1px 6px",flexShrink:0,fontWeight:600}}>✓ worked</span>
-                          :(future
-                            ?<span style={{fontSize:9,color:T.text3,flexShrink:0}}>scheduled</span>
-                            :<span style={{fontSize:9,color:"#5b8cff",background:"rgba(91,140,255,0.12)",border:"0.5px solid rgba(91,140,255,0.3)",borderRadius:4,padding:"1px 6px",flexShrink:0,fontWeight:600}}>mark worked</span>))}
-                    </div>
-                    {isExp&&<div style={{background:"rgba(91,140,255,0.05)",border:"0.5px solid "+T.accent,borderTop:"none",borderRadius:"0 0 10px 10px",padding:"12px 14px"}}>
-                      <div style={{fontSize:10,color:T.text3,marginBottom:6,letterSpacing:"0.02em"}}>Shift diary — a note marks this shift as worked &amp; counts its pay</div>
-                      <textarea rows={4} placeholder="What did you do this shift? Incidents, wins, patterns worth remembering." value={logDraft.notes} onChange={function(e){setLogDraft({notes:e.target.value});}} style={{...wInp,resize:"none",fontSize:11,lineHeight:1.6}}/>
-                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginTop:10}}>
-                        <div>{counted&&<button onClick={function(){setAttendance(ev,false);setExpandedShift(null);}} style={{...wBtn,color:T.danger}}>Didn't work</button>}</div>
-                        <div style={{display:"flex",gap:8}}>
-                          <button onClick={function(){setExpandedShift(null);}} style={wBtn}>Close</button>
-                          <button onClick={function(){saveShiftLog(ev);}} style={wBtnP}>Save &amp; mark worked</button>
-                        </div>
-                      </div>
-                    </div>}
-                  </div>
-                );
-              })}
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 12px",borderTop:"0.5px solid "+T.border,marginTop:4}}>
-                <div style={{fontSize:10,fontWeight:700,color:T.text}}>Total</div>
-                <div style={{display:"flex",gap:14,fontSize:10,flexWrap:"wrap",justifyContent:"flex-end"}}>
-                  <span style={{color:T.text2,fontWeight:600}}>{periodNorm.toFixed(1)}h std</span>
-                  {periodPen>0&&<span style={{color:T.warn,fontWeight:600}}>{periodPen.toFixed(1)}h pen</span>}
-                  <span style={{color:T.accent,fontWeight:700}}>{periodEquiv.toFixed(1)}h equiv</span>
-                  <span style={{color:T.text,fontWeight:700}}>{fmt$(estimatedPay)}</span>
-                </div>
-              </div>
-              {projectedPay!=null&&projectedEquiv>periodEquiv+0.01&&<div style={{display:"flex",justifyContent:"flex-end",fontSize:9,color:T.text3,padding:"0 12px 4px"}}>Projected if all scheduled worked: {projectedEquiv.toFixed(1)}h equiv · {fmt$(projectedPay)}</div>}
-            </div>
-          }
-        </div>
-        <div className="card-rim" style={wCard({marginBottom:0})}>
-          <div style={{marginBottom:14}}>
-            <div style={wST}>Focus Goals</div>
-          </div>
-          {focusGoals.length===0
-            ?<div style={{fontSize:11,color:T.text3,textAlign:"center",padding:"18px 0 14px"}}>No goals yet — add something you are working towards</div>
-            :<div style={{marginBottom:14}}>
-              {focusGoals.map(function(g){
-                const done=g.status==="done";
-                const dot=done?"#69f0ae":"#5b8cff";
-                const dotGlow=done?"0 0 6px #69f0ae":"0 0 6px #5b8cff";
-                return(
-                  <div key={g.id} onClick={function(){toggleGoal(g.id);}} style={{display:"flex",alignItems:"flex-start",gap:10,padding:"8px 10px",borderRadius:8,cursor:"pointer",transition:"background 0.1s",marginBottom:4,background:"rgba(255,255,255,0.015)"}}>
-                    <div style={{width:8,height:8,borderRadius:"50%",background:dot,boxShadow:dotGlow,flexShrink:0,marginTop:3}}/>
-                    <div style={{flex:1,fontSize:12,color:done?T.text3:T.text,textDecoration:done?"line-through":"none",lineHeight:1.5,transition:"color 0.15s"}}>{g.text}</div>
-                    <button onClick={function(e){e.stopPropagation();removeGoal(g.id);}} style={{background:"none",border:"none",color:T.text3,fontSize:14,lineHeight:1,cursor:"pointer",padding:"0 2px",flexShrink:0}}>&#215;</button>
-                  </div>
-                );
-              })}
-            </div>
-          }
-          <div style={{display:"flex",gap:6,borderTop:"0.5px solid "+T.border,paddingTop:12}}>
-            <input type="text" placeholder="what are you going for?" value={goalInput} onChange={function(e){setGoalInput(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter"){e.preventDefault();addFocusGoal();}}} style={{...wInp,flex:1,fontSize:11}}/>
-            <button onClick={addFocusGoal} style={wBtnP}>Add</button>
-          </div>
-        </div>
-      </div>
-      <div className="card-rim" style={wCard({marginBottom:0})}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-          <div style={wST}>Work Log</div>
-          <div style={{fontSize:9,color:T.text3}}>individual tasks &amp; actions</div>
-        </div>
-        <div style={{marginBottom:14,paddingBottom:14,borderBottom:"0.5px solid "+T.border}}>
-          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
-            {TAGS.map(function(tag){
-              const active=taskTag===tag.label;
-              return(
-                <button key={tag.label} onClick={function(){setTaskTag(active?null:tag.label);}} style={{...editPill,border:"0.5px solid "+(active?tag.col+"90":"rgba(255,255,255,0.14)"),background:active?tag.col+"1a":"rgba(255,255,255,0.04)",color:active?tag.col:T.text2,transition:"all 0.12s",display:"flex",alignItems:"center",gap:5}}>
-                  <span style={{width:5,height:5,borderRadius:"50%",background:tag.col,display:"inline-block",flexShrink:0}}/>
-                  {tag.label}
-                </button>
-              );
-            })}
-          </div>
-          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:mob?"wrap":"nowrap"}}>
-            <input type="text" placeholder={taskTag?"Describe what happened…":"Pick a tag or just type what you did"} value={taskInput} onChange={function(e){setTaskInput(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter"){e.preventDefault();addTask();}}} style={{...wInp,flex:1}}/>
-            <select value={taskShiftDate} onChange={function(e){setTaskShiftDate(e.target.value);}} style={{background:"rgba(255,255,255,0.05)",border:"0.5px solid rgba(255,255,255,0.14)",color:T.text,fontSize:11,borderRadius:8,padding:"7px 10px",cursor:"pointer",flexShrink:0}}>
-              {recentShiftDates.map(function(sd){const dd=new Date(sd+"T12:00:00");return <option key={sd} value={sd}>{dd.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}</option>;})}
-              {recentShiftDates.indexOf(taskShiftDate)===-1&&<option value={taskShiftDate}>{new Date(taskShiftDate+"T12:00:00").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}</option>}
-            </select>
-            <button onClick={addTask} style={{...wBtnP,flexShrink:0}}>Log it</button>
-          </div>
-        </div>
-        {tasksByDate.length===0
-          ?<div style={{fontSize:12,color:T.text2,textAlign:"center",padding:"28px 0"}}>No tasks logged yet — pick a tag above and describe what you did</div>
-          :<div style={{borderLeft:"1px solid rgba(255,255,255,0.07)",paddingLeft:16}}>
-            {tasksByDate.map(function(group){
-              const shiftMatch=(gcalEvents||[]).filter(isGoTabEvent).find(function(ev){return ev.date===group.date;});
-              const dd=new Date(group.date+"T12:00:00");
-              const dateLabel=dd.toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"short"});
-              return(
-                <div key={group.date} style={{marginBottom:20}}>
-                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,marginLeft:-19}}>
-                    <div style={{width:7,height:7,borderRadius:"50%",background:T.accent,boxShadow:"0 0 6px "+T.accent,flexShrink:0}}/>
-                    <div style={{fontSize:11,fontWeight:700,color:T.text}}>{dateLabel}</div>
-                    {shiftMatch&&<div style={{fontSize:10,color:T.text3}}>· {shiftMatch.time}</div>}
-                    <div style={{marginLeft:"auto",fontSize:9,color:T.text3}}>{group.tasks.length} task{group.tasks.length!==1?"s":""}</div>
-                  </div>
-                  {group.tasks.map(function(task){
-                    const tagObj=TAGS.find(function(t){return t.label===task.tag;});
-                    const tagCol=tagObj?tagObj.col:"#8f97a6";
-                    return(
-                      <div key={task.id} style={{display:"flex",alignItems:"flex-start",gap:8,padding:"7px 10px",borderRadius:8,background:"rgba(255,255,255,0.02)",border:"0.5px solid rgba(255,255,255,0.06)",marginBottom:5}}>
-                        <div style={{width:5,height:5,borderRadius:"50%",background:tagCol,flexShrink:0,marginTop:5}}/>
-                        <div style={{flex:1,minWidth:0}}>
-                          {task.tag&&<div style={{fontSize:9,color:tagCol,fontWeight:600,marginBottom:2,textTransform:"uppercase",letterSpacing:"0.04em"}}>{task.tag}</div>}
-                          <div style={{fontSize:11,color:task.text?T.text:T.text3,lineHeight:1.5,fontStyle:task.text?"normal":"italic"}}>{task.text||task.tag}</div>
-                        </div>
-                        <button onClick={function(){removeTask(task.id);}} style={{...wBtn,padding:"1px 7px",fontSize:12,color:T.text3,flexShrink:0,lineHeight:1}}>&#215;</button>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        }
-      </div>
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Projects (baby-steps goal breakdowns) + Shopping list
@@ -2412,180 +892,11 @@ const MONO="ui-monospace,Menlo,Consolas,monospace";
 
 // Pull a leading emoji off a title string ("🔑 Anime Keychain" -> {emoji,title}).
 // Detect astral emoji (surrogate pairs) or common BMP symbol/dingbat ranges via \u escapes.
-function leadEmoji(t){t=(t||"").trim();var sp=t.indexOf(" ");if(sp<1)return{emoji:"",title:t};var head=t.slice(0,sp);var isEmo=/[\uD800-\uDBFF]/.test(head)||/[←-⯿☀-➿️⃣⬀-⯿]/.test(head);if(!/[A-Za-z0-9]/.test(head)&&isEmo)return{emoji:head,title:t.slice(sp+1).trim()};return{emoji:"",title:t};}
-
-// Parse the paste-in block into a project object. Returns null if there's no title or no steps.
-// Format: "# Title" · "## Stage — subtitle" · "- step | where: .. | search: .. | price: .. | skip"
-function parseProjectImport(text){
-  var lines=(text||"").split(/\r?\n/);
-  var title="",emoji="",stages=[],stage=null;
-  for(var i=0;i<lines.length;i++){
-    var line=lines[i].trim();
-    if(!line)continue;
-    if(/^##\s+/.test(line)){
-      var body=line.replace(/^##\s+/,"");
-      var sp2=body.split(/\s+[—–-]\s+/);
-      stage={id:nid("st"),title:sp2[0].trim(),subtitle:sp2.slice(1).join(" — ").trim(),steps:[]};
-      stages.push(stage);continue;
-    }
-    if(/^#\s+/.test(line)){
-      var le=leadEmoji(line.replace(/^#\s+/,""));emoji=le.emoji;title=le.title;continue;
-    }
-    if(/^[-*]\s+/.test(line)){
-      if(!stage){stage={id:nid("st"),title:"",subtitle:"",steps:[]};stages.push(stage);}
-      var seg=line.replace(/^[-*]\s+/,"").split("|").map(function(x){return x.trim();});
-      var t0=seg[0];var meta={};var skip=false;
-      if(/^skip:/i.test(t0)){skip=true;t0=t0.replace(/^skip:\s*/i,"");}
-      for(var j=1;j<seg.length;j++){
-        var kv=seg[j];if(!kv)continue;
-        if(/^skip$/i.test(kv)){skip=true;continue;}
-        var mi=kv.indexOf(":");
-        if(mi>0){var k=kv.slice(0,mi).trim().toLowerCase();var v=kv.slice(mi+1).trim();if(k==="where"||k==="search"||k==="price")meta[k]=v;else if(k==="desc"||k==="note")meta.desc=v;}
-        else{meta.desc=(meta.desc?meta.desc+" ":"")+kv;}
-      }
-      stage.steps.push({id:nid("sp"),title:t0,desc:meta.desc||"",done:false,meta:{where:meta.where||"",search:meta.search||"",price:meta.price||"",skip:!!skip}});
-    }
-  }
-  var hasSteps=stages.some(function(s){return s.steps.length>0;});
-  if(!title||!hasSteps)return null;
-  return {id:nid("prj"),title:title,emoji:emoji||"📋",createdAt:todayStr(),archived:false,stages:stages};
-}
-
-function projStats(p){
-  var total=0,done=0,current=null;
-  (p.stages||[]).forEach(function(st){(st.steps||[]).forEach(function(s){total++;if(s.done)done++;else if(!current)current=s;});});
-  return {total:total,done:done,pct:total?Math.round(done/total*100):0,current:current};
-}
-
-function ProgressBar(props){
-  var pct=props.pct||0;
-  return <div style={{height:props.h||8,borderRadius:20,background:"rgba(255,255,255,0.08)",overflow:"hidden"}}>
-    <div style={{height:"100%",width:pct+"%",borderRadius:20,background:"linear-gradient(90deg,#5b8cff,#8fb0ff)",boxShadow:pct>0?"0 0 10px rgba(91,140,255,0.5)":"none",transition:"width .45s cubic-bezier(.22,1,.36,1)"}}/>
-  </div>;
-}
-
 function TickCircle(props){
   var done=props.done;var size=props.size||26;
   return <button onClick={props.onClick} aria-label={done?"Mark not done":"Mark done"} style={{flexShrink:0,width:size,height:size,borderRadius:"50%",border:"2px solid "+(done?T.success:props.accent||"rgba(255,255,255,0.28)"),background:done?T.success:"transparent",cursor:"pointer",display:"grid",placeItems:"center",padding:0,transition:"all .18s"}}>
     {done&&<svg width={size*0.5} height={size*0.5} viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>}
   </button>;
-}
-
-function ProjectsSection({data,onUpdate,onAddShopping,mob}){
-  var projects=Array.isArray(data)?data:[];
-  var [openId,setOpenId]=useState(null);
-  var [showImport,setShowImport]=useState(false);
-  var [txt,setTxt]=useState("");
-  function toast(m,t){if(window.showToast)window.showToast(m,t);}
-  function doImport(){
-    var p=parseProjectImport(txt);
-    if(!p){toast("Couldn't read that — needs a '# Title' line and at least one '- step'.","error");return;}
-    onUpdate(projects.concat([p]));setTxt("");setShowImport(false);setOpenId(p.id);
-    toast("Project added — "+p.title,"success");
-  }
-  function toggleStep(pid,sid){
-    onUpdate(projects.map(function(p){return p.id!==pid?p:{...p,stages:p.stages.map(function(st){return{...st,steps:st.steps.map(function(s){return s.id!==sid?s:{...s,done:!s.done};})};})};}));
-  }
-  function removeProject(pid){onUpdate(projects.filter(function(p){return p.id!==pid;}));setOpenId(null);toast("Project removed","success");}
-  function addStepToShopping(p,s){
-    if(!onAddShopping)return;
-    var name=(s.meta&&s.meta.search)?s.meta.search:s.title.replace(/^\s*buy\s+(the\s+|a\s+|an\s+)?/i,"");
-    var det=[s.meta&&s.meta.where,s.meta&&s.meta.price].filter(Boolean).join(" · ");
-    onAddShopping({id:nid("shp"),key:"proj:"+p.id+":"+s.id,text:name,detail:det,source:p.title,done:false,addedAt:todayStr()});
-    toast("Added to shopping","success");
-  }
-  var open=openId?projects.filter(function(p){return p.id===openId;})[0]:null;
-
-  if(open){
-    var stt=projStats(open);
-    return <div>
-      <button onClick={function(){setOpenId(null);}} style={{...editPill,marginBottom:14}}>← All projects</button>
-      <div className="card-rim" style={PCARD}>
-        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
-          <div style={{fontSize:26,lineHeight:1}}>{open.emoji}</div>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:17,fontWeight:800,letterSpacing:"-0.02em",color:"#eef3fb"}}>{open.title}</div>
-            <div style={{fontSize:11,color:T.text3,marginTop:2}}>{stt.done} of {stt.total} steps done{stt.total?" · "+stt.pct+"%":""}</div>
-          </div>
-        </div>
-        <ProgressBar pct={stt.pct}/>
-        {stt.current&&<div style={{marginTop:12,display:"flex",alignItems:"center",gap:8,fontSize:12,color:T.accent,background:T.accentBg,border:"0.5px solid rgba(91,140,255,0.35)",padding:"8px 11px",borderRadius:10}}>
-          <span style={{width:7,height:7,borderRadius:"50%",background:T.accent,flexShrink:0,animation:"pulse 1.6s ease-in-out infinite"}}/>
-          <span><b style={{fontWeight:700}}>Do next:</b> {stt.current.title}</span>
-        </div>}
-        {!stt.current&&stt.total>0&&<div style={{marginTop:12,fontSize:12.5,color:T.success,fontWeight:600}}>🎉 Every step done — nice work.</div>}
-      </div>
-      {open.stages.map(function(st,si){return <div key={st.id} className="card-rim" style={PCARD}>
-        <div style={{marginBottom:12}}>
-          <div style={{fontSize:9,fontWeight:700,color:T.text3,textTransform:"uppercase",letterSpacing:0.6}}>Stage {si+1}</div>
-          <div style={{fontSize:14,fontWeight:700,color:T.text,marginTop:2}}>{st.title}</div>
-          {st.subtitle&&<div style={{fontSize:11.5,color:T.text2,marginTop:2}}>{st.subtitle}</div>}
-        </div>
-        {st.steps.map(function(s){
-          var isCur=stt.current&&stt.current.id===s.id;var sk=s.meta&&s.meta.skip;
-          return <div key={s.id} style={{display:"flex",gap:11,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,background:sk?"rgba(105,240,174,0.06)":isCur?T.accentBg:"rgba(225,234,255,0.04)",border:"1px solid "+(isCur?"rgba(91,140,255,0.5)":sk?"rgba(105,240,174,0.25)":"rgba(255,255,255,0.07)"),boxShadow:isCur?"0 0 0 3px rgba(91,140,255,0.12)":"none"}}>
-            <TickCircle done={s.done} onClick={function(){toggleStep(open.id,s.id);}}/>
-            <div style={{flex:1,minWidth:0}}>
-              <div style={{fontSize:13,fontWeight:600,color:s.done?T.text3:T.text,textDecoration:s.done?"line-through":"none",lineHeight:1.35}}>{s.title}</div>
-              {s.desc&&<div style={{fontSize:11.5,color:T.text2,marginTop:3,lineHeight:1.5,opacity:s.done?0.5:1}}>{s.desc}</div>}
-              {(s.meta&&(s.meta.where||s.meta.search||s.meta.price))&&<div style={{marginTop:7,display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
-                {s.meta.where&&<span style={{fontSize:10.5,color:T.text2}}>🛒 {s.meta.where}</span>}
-                {s.meta.search&&<span style={{fontSize:10,fontFamily:MONO,background:"rgba(255,255,255,0.06)",padding:"1px 7px",borderRadius:5,color:T.text}}>{s.meta.search}</span>}
-                {s.meta.price&&<span style={{fontSize:10.5,fontWeight:600,color:T.accent}}>{s.meta.price}</span>}
-                {!s.done&&!sk&&onAddShopping&&<button onClick={function(){addStepToShopping(open,s);}} style={{...editPill,fontSize:10,padding:"2px 9px"}}>+ Shopping</button>}
-              </div>}
-              {sk&&<div style={{marginTop:5,fontSize:10,color:T.success,fontWeight:600}}>Skip this — just tick to acknowledge</div>}
-            </div>
-          </div>;
-        })}
-      </div>;})}
-      <button onClick={function(){removeProject(open.id);}} style={{...editPill,color:T.danger,borderColor:"rgba(255,107,107,0.4)",marginTop:4}}>Delete project</button>
-    </div>;
-  }
-
-  var active=projects.filter(function(p){return !p.archived;});
-  return <div>
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16,gap:10}}>
-      <div>
-        <div style={{fontSize:mob?20:23,fontWeight:800,letterSpacing:"-0.02em",color:"#eef3fb"}}>Projects</div>
-        <div style={{fontSize:12,color:T.text3,marginTop:2}}>Big goals, broken into tiny steps.</div>
-      </div>
-      <button style={btnGlassP} onClick={function(){setShowImport(function(v){return !v;});}}>{showImport?"Close":"+ New project"}</button>
-    </div>
-    {showImport&&<div className="card-rim" style={PCARD}>
-      <div style={{fontSize:12,color:T.text2,marginBottom:8,lineHeight:1.5}}>Paste the breakdown block (Claude hands you one). Format: <code style={{fontFamily:MONO,fontSize:11}}># Title</code> · <code style={{fontFamily:MONO,fontSize:11}}>## Stage</code> · <code style={{fontFamily:MONO,fontSize:11}}>- step</code>.</div>
-      <textarea value={txt} onChange={function(e){setTxt(e.target.value);}} rows={mob?7:9} placeholder={"# 🔑 Anime Keychain\n## Stage 1 — Buy 4 things\n- Buy the main board | where: Amazon.com.au | price: ~$40"} style={{...PINP,resize:"vertical",fontFamily:MONO,fontSize:12,lineHeight:1.5}}/>
-      <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:10}}>
-        <button style={editPill} onClick={function(){setTxt("");setShowImport(false);}}>Cancel</button>
-        <button style={btnGlassP} onClick={doImport}>Import project</button>
-      </div>
-    </div>}
-    {active.length===0&&!showImport&&<div className="card-rim" style={{...PCARD,textAlign:"center",padding:"34px 20px"}}>
-      <div style={{fontSize:30,marginBottom:8}}>🗂️</div>
-      <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:4}}>No projects yet</div>
-      <div style={{fontSize:12,color:T.text2,marginBottom:16,maxWidth:340,marginLeft:"auto",marginRight:"auto",lineHeight:1.6}}>Ask Claude to break a goal into baby-steps, then tap "+ New project" and paste it here.</div>
-      <button style={btnGlassP} onClick={function(){setShowImport(true);}}>+ New project</button>
-    </div>}
-    {active.map(function(p){
-      var s=projStats(p);
-      return <div key={p.id} className="card-rim" onClick={function(){setOpenId(p.id);}} style={{...PCARD,cursor:"pointer"}}>
-        <div style={{display:"flex",alignItems:"center",gap:11,marginBottom:12}}>
-          <div style={{fontSize:22,lineHeight:1}}>{p.emoji}</div>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:15,fontWeight:700,color:"#eef3fb",letterSpacing:"-0.01em"}}>{p.title}</div>
-            <div style={{fontSize:11,color:T.text3,marginTop:1}}>{s.done}/{s.total} done · {s.pct}%</div>
-          </div>
-          <div style={{...editPill,pointerEvents:"none"}}>Open →</div>
-        </div>
-        <ProgressBar pct={s.pct}/>
-        {s.current&&<div style={{marginTop:10,fontSize:12,color:T.text2,display:"flex",alignItems:"center",gap:7}}>
-          <span style={{width:6,height:6,borderRadius:"50%",background:T.accent,flexShrink:0}}/>
-          <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Next: {s.current.title}</span>
-        </div>}
-        {!s.current&&s.total>0&&<div style={{marginTop:10,fontSize:12,color:T.success,fontWeight:600}}>✓ All done</div>}
-      </div>;
-    })}
-  </div>;
 }
 
 function ShopRow(props){
@@ -2663,96 +974,33 @@ function ShoppingHomeCard({items,onUpdate,onOpen,cardStyle,mob}){
 
 function App(){
   const [page,setPage]=useState("Dashboard");
-  const [data,setData]=useState(function(){try{const s=localStorage.getItem("dash_v1");if(!s)return mergeWithDefaults({...INIT,reflections:SEED_REFL});const saved=JSON.parse(s);const fin=saved.finance||{};let out=saved;if(!fin.financeVersion||fin.financeVersion<2){out={...out,finance:INIT.finance};}return mergeWithDefaults(out);}catch(_){return mergeWithDefaults({...INIT,reflections:SEED_REFL});}});
+  const [data,setData]=useState(function(){try{const s=localStorage.getItem("dash_v1");if(!s)return mergeWithDefaults({...INIT});const saved=JSON.parse(s);const fin=saved.finance||{};let out=saved;if(!fin.financeVersion||fin.financeVersion<2){out={...out,finance:INIT.finance};}return mergeWithDefaults(out);}catch(_){return mergeWithDefaults({...INIT});}});
   const [wkOff,setWkOff]=useState(0);
   const [activeDay,setActiveDay]=useState(todayStr());
-  const [checkinBlocks,setCheckinBlocks]=useState([]);
-  const [checkinOpen,setCheckinOpen]=useState(false);
-  const [nxtRows,setNxtRows]=useState([{id:1,exercise:"",sets:"",reps:"",weight:""},{id:2,exercise:"",sets:"",reps:"",weight:""},{id:3,exercise:"",sets:"",reps:"",weight:""}]);
-  // Pre-fill nxtRows — check for a saved draft first, then fall back to rotation template
-  useEffect(function(){
-    const gr=data.gym.rotation||[];const gl=gr.length>0?gr.length:1;const gi=(data.gym.rotIdx||0)%gl;const nr=gr.length>0?gr[gi]:null;
-    try{
-      var draft=JSON.parse(localStorage.getItem('gym_draft')||'null');
-      if(draft&&nr&&draft.rotId===nr.id&&draft.rows&&draft.rows.some(function(r){return r.exercise;})){
-        setNxtRows(draft.rows);
-        setGymDraftBanner(true);
-        return;
-      }
-    }catch(_){}
-    setGymDraftBanner(false);
-    if(nr&&nr.exercises&&nr.exercises.length>0){
-      setNxtRows(nr.exercises.map(function(ex,i){return{id:ex.id||i+1,exercise:ex.exercise||"",sets:ex.sets||"",reps:ex.reps||"",weight:ex.weight||""};}).concat(nr.exercises.length<3?[{id:Date.now()+1,exercise:"",sets:"",reps:"",weight:""}].slice(0,3-nr.exercises.length):[]).slice(0,Math.max(nr.exercises.length,3)));
-    }
-  },[data.gym.rotIdx,data.gym.rotation]);
-  // Auto-save gym session draft whenever rows change
-  useEffect(function(){
-    if(!nxtRows.some(function(r){return r.exercise||r.weight;}))return;
-    const gr=data.gym.rotation||[];const gl=gr.length>0?gr.length:1;const gi=(data.gym.rotIdx||0)%gl;const nr=gr.length>0?gr[gi]:null;
-    try{localStorage.setItem('gym_draft',JSON.stringify({rotId:nr?nr.id:null,rows:nxtRows,savedAt:Date.now()}));}catch(_){}
-  },[nxtRows]);
-  const [bwIn,setBwIn]=useState("");
-  const [bwDate,setBwDate]=useState(todayStr());
-  const [bwEditing,setBwEditing]=useState(false);
-  const [showCapture,setShowCapture]=useState(false);
-  const [captureText,setCaptureText]=useState("");
-  const [captureLoading,setCaptureLoading]=useState(false);
-  const [captureResult,setCaptureResult]=useState(null);
-  const [showBoardroom,setShowBoardroom]=useState(false);
-  const [brMessages,setBrMessages]=useState([]);
-  const [brInput,setBrInput]=useState("");
-  const [brLoading,setBrLoading]=useState(false);
-  const [brLastSpeaker,setBrLastSpeaker]=useState(null); // kept for Firestore compat only
-  const [brGoalProposals,setBrGoalProposals]=useState([]);
-  const [brTaskProposals,setBrTaskProposals]=useState([]); // commitments from the last session, addable as real tasks
-  const [brClosing,setBrClosing]=useState(false);
-  const [brIntentMode,setBrIntentMode]=useState(null); // 'howto' | 'direction' — for header badge / loading copy
-  const [brPendingIntent,setBrPendingIntent]=useState(null); // {text, reconfirmed} awaiting a one-tap mode choice
-  const [brShowProjCtx,setBrShowProjCtx]=useState(false); // project-context panel open/closed
-  const brMigrationRef=React.useRef(false);
-  const [capturesData,setCapturesData]=useState([]);
-  const [capturesLoading,setCapturesLoading]=useState(false);
-  const [capturesFilter,setCapturesFilter]=useState("all");
-  const [journalTab,setJournalTab]=useState("captures");
-  const [capturesSearch,setCapturesSearch]=useState("");
-  const [expandedCapture,setExpandedCapture]=useState(null);
-  const [expandedRefl,setExpandedRefl]=useState(null);
-  const [editCaptureData,setEditCaptureData]=useState(null);
-  const [editCaptureTagStr,setEditCaptureTagStr]=useState("");
   const [appVersion,setAppVersion]=useState(null);
   const [editTaskId,setEditTaskId]=useState(null);
   const [editTaskForm,setEditTaskForm]=useState({});
-  const [gymDraftBanner,setGymDraftBanner]=useState(false);
   const [scheduleTaskId,setScheduleTaskId]=useState(null);
   const [scheduleForDay,setScheduleForDay]=useState(null);
   const [scheduleTime,setScheduleTime]=useState("09:00");
   const [scheduleDuration,setScheduleDuration]=useState(60);
   const [showTimePicker,setShowTimePicker]=useState(false);
   const [showArch,setShowArch]=useState(false);
-  const [reflStep,setReflStep]=useState(0);
-  const [reflAns,setReflAns]=useState([]);
-  const [reflIn,setReflIn]=useState("");
-  const [reflAnalysis,setReflAnalysis]=useState(null);
   const [modal,setModal]=useState(null);
   const [mForm,setMForm]=useState({});
   const [syncStatus,setSyncStatus]=useState("loading");
-  const [obsExportStatus,setObsExportStatus]=useState("idle"); // idle | running | done | error
   const [authUser,setAuthUser]=useState(null);
   const [authLoading,setAuthLoading]=useState(true);
   const _fbReady=useRef(false);
   const _dataLoaded=useRef(false); // only true after we've confirmed Firebase state
   const _saveTimer=useRef(null);
   const _flushNow=useRef(false); // set to skip the 2s debounce for discrete saves (e.g. shift logs)
-  const [docIn,setDocIn]=useState({title:"",tags:"",content:""});
   const [forceMob,setForceMob]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(function(){try{return localStorage.getItem("nav_collapsed")==="1";}catch(_){return false;}});
   function toggleNav(){setNavCollapsed(function(c){const nv=!c;try{localStorage.setItem("nav_collapsed",nv?"1":"0");}catch(_){}return nv;});}
   const rawMob=useIsMob();
   const mob=forceMob||rawMob;
-  const [checkinLoading,setCheckinLoading]=useState(false);
-  const [reflAnalysisLoading,setReflAnalysisLoading]=useState(false);
 
-  const [showMonitor,setShowMonitor]=useState(false);
   const [toast,setToast]=useState(null); // {msg,type:'error'|'success'|'warn'}
   const [errLog,setErrLog]=useState([]);
   const [showErrPanel,setShowErrPanel]=useState(false);
@@ -2768,11 +1016,10 @@ function App(){
   const [syllabusText,setSyllabusText]=useState("");
   const [syllabusStart,setSyllabusStart]=useState("2026-04-20");
   const [geminiKey,setGeminiKey]=useState(function(){try{return localStorage.getItem('__gemini_key__')||"";}catch(_){return "";}});
-  const [groqKey,setGroqKey]=useState(function(){try{return localStorage.getItem('__groq_key__')||"";}catch(_){return "";}});
   const [geminiLoading,setGeminiLoading]=useState(false);
   const [geminiPreview,setGeminiPreview]=useState(null);
   const [showAddAssess,setShowAddAssess]=useState(false);
-  const [addAssessForm,setAddAssessForm]=useState({subject:"WIA&B",name:"",type:"SUBMISSION",date:todayStr()});
+  const [addAssessForm,setAddAssessForm]=useState({subject:"Other",name:"",type:"SUBMISSION",date:todayStr()});
   const [gcalExcludedIds,setGcalExcludedIds]=useState(function(){try{var x=localStorage.getItem('__gcal_excluded__');return x?JSON.parse(x):[];}catch(_){return [];}});
 
   // Call this anywhere in App to show a brief auto-dismissing notification.
@@ -2782,7 +1029,7 @@ function App(){
     clearTimeout(window._toastTimer);
     window._toastTimer=setTimeout(function(){setToast(null);},3500);
   }
-  // Expose globally so FinanceSection and GymSection can reach it without prop drilling
+  // Expose globally so FinanceSection can reach it without prop drilling
   useEffect(function(){window.showToast=showToast;return function(){window.showToast=null;};},[]);
   // ESC key cancels active task-scheduling mode
   useEffect(function(){
@@ -2792,38 +1039,6 @@ function App(){
   },[scheduleTaskId]);
   // Usage tracking — auto-instrument tab/sub-tab/modal switches (see monitoring-dashboard.js).
   useEffect(function(){trk("tab."+page);},[page]);
-  useEffect(function(){
-    if(page!=="Boardroom") return;
-    if(brMigrationRef.current) return;
-    var b=data.boardroom||{};
-    if(!b.onboarded||!b.northStar) return;
-    var goals=b.goals||[];
-    if(goals.length>0) return; // already migrated / has goals — nothing to do
-    var km=b.keyMoments||[];
-    var onboardingMoment=km.find(function(m){return m.mode==="onboarding";});
-    brMigrationRef.current=true;
-    // Goal-extraction source: the onboarding session summary if one exists, otherwise the
-    // North Star — the only surviving artifact when an early consult cleared its transcript.
-    var sourceText;
-    if(onboardingMoment){
-      sourceText=onboardingMoment.summary+" "+(onboardingMoment.commitments||[]).map(function(c){return typeof c==="string"?c:c.text;}).join(", ");
-    } else {
-      sourceText=b.northStar;
-      // Backfill a first-consultation entry so the original consult appears in the Session Log.
-      setData(function(p){
-        var pb=p.boardroom||{};
-        var pkm=pb.keyMoments||[];
-        if(pkm.some(function(m){return m.mode==="onboarding";})) return p; // guard double-write
-        var seedMoment={date:todayStr(),summary:pb.northStar,commitments:[],mode:"onboarding"};
-        return{...p,boardroom:{...pb,keyMoments:[seedMoment].concat(pkm)}};
-      });
-    }
-    var fakeTranscript=[{role:"assistant",persona:"Alex",text:sourceText}];
-    BoardroomService.extractGoals(fakeTranscript,[]).then(function(proposed){
-      if(proposed&&proposed.length) setBrGoalProposals(proposed);
-    });
-  },[page]);
-  useEffect(function(){if(page==="Journal")trk("subtab.Journal."+(journalTab==="reflection"?"Reflection":"Captures"));},[page,journalTab]);
   useEffect(function(){if(modal)trk("modal."+modal);},[modal]);
   useEffect(function(){
     var targets=new Map();
@@ -2916,27 +1131,6 @@ function App(){
     });
     return unsub;
   },[]);
-  // Re-read the evening-nudge flag from Firestore when the tab regains focus,
-  // so the cron's nudgePending survives the dashboard's full-document auto-save.
-  useEffect(function(){
-    function checkNudge(){
-      if(document.hidden||!window.DASH_DOC) return;
-      window.DASH_DOC.get().then(function(doc){
-        var sd=doc&&doc.exists?doc.data():null;
-        var pending=sd&&sd.dashData&&sd.dashData.boardroom&&sd.dashData.boardroom.nudgePending;
-        if(pending){
-          setData(function(p){
-            if(p.boardroom&&p.boardroom.nudgePending) return p;
-            return {...p,boardroom:{...(p.boardroom||{}),nudgePending:true}};
-          });
-        }
-      }).catch(function(){});
-    }
-    document.addEventListener("visibilitychange",checkNudge);
-    window.addEventListener("focus",checkNudge);
-    checkNudge();
-    return function(){document.removeEventListener("visibilitychange",checkNudge);window.removeEventListener("focus",checkNudge);};
-  },[]);
   // Load from Firestore once auth user is known — runs migration first if needed
   useEffect(function(){
     if(!authUser||!window.DASH_DOC){if(!authLoading)setSyncStatus("offline");return;}
@@ -2976,11 +1170,6 @@ function App(){
             var restoredKey=settings.geminiKey.trim();
             setGeminiKey(restoredKey);
             try{localStorage.setItem('__gemini_key__',restoredKey);}catch(_){}
-          }
-          if(settings.groqKey&&!localStorage.getItem('__groq_key__')){
-            var restoredGroq=settings.groqKey.trim();
-            setGroqKey(restoredGroq);
-            try{localStorage.setItem('__groq_key__',restoredGroq);}catch(_){}
           }
           if(settings.gcalSelected&&!localStorage.getItem('__gcal_selected__')){
             setGcalSelectedIds(settings.gcalSelected);
@@ -3078,8 +1267,8 @@ function App(){
   },[data]);
   useEffect(function(){
     if(!_fbReady.current||!_dataLoaded.current||!window.DASH_DOC)return;
-    window.DASH_DOC.set({settings:{geminiKey:geminiKey,groqKey:groqKey,gcalSelected:gcalSelectedIds,gcalExcluded:gcalExcludedIds}},{merge:true}).catch(function(){});
-  },[geminiKey,groqKey,gcalSelectedIds,gcalExcludedIds]);
+    window.DASH_DOC.set({settings:{geminiKey:geminiKey,gcalSelected:gcalSelectedIds,gcalExcluded:gcalExcludedIds}},{merge:true}).catch(function(){});
+  },[geminiKey,gcalSelectedIds,gcalExcludedIds]);
   // Start health monitor (runs checks every 30s)
   useEffect(function(){if(window.HealthMonitor){HealthMonitor.start();}return function(){if(window.HealthMonitor)HealthMonitor.stop();};},[]);
   // Fetch version badge from version.json written by release workflow
@@ -3088,30 +1277,9 @@ function App(){
       if(d&&d.version)setAppVersion(d);
     }).catch(function(){});
   },[]);
-  useEffect(function(){
-    if(page!=="Journal"||journalTab!=="captures"||!window._currentUser||!window._db)return;
-    setCapturesLoading(true);
-    _db.collection('users').doc(window._currentUser.uid).collection('captures').get().then(function(snap){
-      var items=[];
-      snap.forEach(function(doc){items.push({id:doc.id,...doc.data()});});
-      items.sort(function(a,b){
-        var ta=a.date&&a.date.toDate?a.date.toDate().getTime():0;
-        var tb=b.date&&b.date.toDate?b.date.toDate().getTime():0;
-        return tb-ta;
-      });
-      setCapturesData(items);setCapturesLoading(false);
-    }).catch(function(){setCapturesLoading(false);});
-  },[page,journalTab]);
 
   const baseDate=new Date();baseDate.setDate(baseDate.getDate()+wkOff*7);
   const weekDates=getWeekDates(baseDate);
-  const thisWeek=weekMonday();
-  const bwLogged=data.gym.lastBWWeek===thisWeek;
-  const dow=new Date().getDay();const dLeft=dow===0?0:7-dow;
-  const bwUrg=bwLogged?"done":dLeft>=4?"blue":dLeft>=2?"yellow":"red";
-  const bwColMap={blue:T.accent,yellow:T.warn,red:T.danger,done:T.success};
-  const gymRot=data.gym.rotation||[];const gymRotLen=gymRot.length>0?gymRot.length:1;
-  const gymRotIdx=(data.gym.rotIdx||0)%gymRotLen;const nextRot=gymRot.length>0?gymRot[gymRotIdx]:null;
   const dedupedEvents=dedupeEvents(gcalEvents);
   const visibleGcalEvents=dedupedEvents.filter(function(ev){
     if(gcalExcludedIds.indexOf(ev.calId)!==-1)return false;
@@ -3139,336 +1307,8 @@ function App(){
   const doneTasks=data.personal.tasks.filter(function(t){return t.done;});
   const urgTasks=activeTasks.filter(function(t){return t.priority==="urgent";}).sort(function(a,b){return new Date(a.due||"9999")-new Date(b.due||"9999");});
   const normTasks=activeTasks.filter(function(t){return t.priority==="normal";}).sort(function(a,b){return new Date(a.due||"9999")-new Date(b.due||"9999");});
-  const todayEvs=visibleGcalEvents.filter(function(ev){return ev.date===todayStr()&&!ev.allDay;}).sort(function(a,b){return(a.time||"").localeCompare(b.time||"");});
-  const shifts=visibleGcalEvents.filter(isGoTabEvent);
 
-  function doCheckin(){
-    setCheckinLoading(true);setCheckinBlocks([]);
-    var key=(geminiKey||localStorage.getItem('__gemini_key__')||'').trim();
-    if(!key){setCheckinBlocks(generateCheckinFallback(data));setCheckinLoading(false);return;}
-
-    // ── Raw data ─────────────────────────────────────────────────────────────
-    var cachedEvs=[];try{var ce=localStorage.getItem('__gcal_events__');if(ce)cachedEvs=JSON.parse(ce);}catch(_){}
-    var td=todayStr();
-    var yday=new Date();yday.setDate(yday.getDate()-1);var ydayStr=dStr(yday);
-
-    var todayEvs=cachedEvs.filter(function(ev){return ev.date===td&&!ev.allDay;});
-    var workedYesterday=cachedEvs.some(function(ev){return ev.date===ydayStr&&isGoTabEvent(ev);});
-    var workingToday=todayEvs.some(isGoTabEvent);
-    var nonWorkEvs=todayEvs.filter(function(ev){return !isGoTabEvent(ev);});
-
-    var tasks=(data.personal&&data.personal.tasks)||[];
-    var overdueTasks=tasks.filter(function(t){return !t.done&&t.due&&t.due<td;});
-    var urgentTasks=tasks.filter(function(t){return !t.done&&t.priority==='urgent'&&(!t.due||t.due>=td);});
-
-    var in7=new Date();in7.setDate(in7.getDate()+7);var in7Str=dStr(in7);
-    var upcomingA=(data.uni&&data.uni.assessments||[]).filter(function(a){return !a.done&&a.date>=td&&a.date<=in7Str;}).sort(function(a,b){return a.date.localeCompare(b.date);});
-
-    var gymRot=(data.gym&&data.gym.rotation)||[];
-    var nextGym=gymRot.length>0?gymRot[((data.gym&&data.gym.rotIdx)||0)%gymRot.length]:null;
-    var workouts=(data.gym&&data.gym.workouts)||[];
-    var lastWkt=workouts.length>0?workouts[workouts.length-1]:null;
-    var daysSinceGym=lastWkt?Math.abs(daysBetween(lastWkt.date)):null;
-    var bwThisWeek=!!(data.gym&&data.gym.lastBWWeek===thisWeek);
-
-    var recentRefls=(data.reflections||[]).slice(-2).reverse();
-    var lastRefl=recentRefls[0]||null;
-    var an=(lastRefl&&lastRefl.analysis)||{};
-
-    var subjects=(data.uni&&data.uni.subjects||[]).map(function(s){return s.name;}).join(', ');
-
-    // ── Build context string ─────────────────────────────────────────────────
-    var ctx='WHO: Jayden — TAFE Melbourne accounting student. Subjects: '+subjects+'.\n';
-
-    if(workedYesterday) ctx+='WORK: Had a GoTab shift yesterday — energy may be lower today.\n';
-    if(workingToday)    ctx+='WORK: GoTab shift today.\n';
-
-    ctx+='\nCALENDAR TODAY:\n'+(nonWorkEvs.length>0?nonWorkEvs.map(function(ev){return'- '+ev.title+(ev.time?' at '+ev.time:'');}).join('\n'):'No events today')+'\n';
-
-    if(upcomingA.length>0){
-      ctx+='\nASSESSMENTS DUE SOON:\n';
-      upcomingA.forEach(function(a){ctx+='- '+a.subject+' '+a.name+' in '+daysBetween(a.date)+'d\n';});
-    }
-
-    if(overdueTasks.length>0){
-      ctx+='\nOVERDUE: '+overdueTasks.map(function(t){return t.name;}).join(', ')+'\n';
-    } else if(urgentTasks.length>0){
-      ctx+='\nURGENT TASKS: '+urgentTasks.slice(0,3).map(function(t){return t.name;}).join(', ')+'\n';
-    }
-
-    if(nextGym){
-      var gymLine='Next: '+nextGym.name+(nextGym.focus?' ('+nextGym.focus+')':'');
-      if(daysSinceGym===0) gymLine+=' — logged today';
-      else if(daysSinceGym===1) gymLine+=' — last session yesterday';
-      else if(daysSinceGym!==null) gymLine+=' — '+daysSinceGym+'d since last session';
-      ctx+='\nGYM: '+gymLine+'\n';
-    }
-    if(!bwThisWeek) ctx+='GYM: Body weight not yet logged this week.\n';
-
-    if(lastRefl&&an.dominantPattern){
-      var reflDate=new Date(lastRefl.date).toLocaleDateString('en-AU',{day:'numeric',month:'short'});
-      ctx+='\nLAST REFLECTION ('+reflDate+'):\n';
-      ctx+='  Pattern identified: '+an.dominantPattern+'\n';
-      if(an.recommendation) ctx+='  Recommendation: '+an.recommendation+'\n';
-      if(recentRefls.length>=2&&an.patternHistory) ctx+='  Trend: '+an.patternHistory+'\n';
-    }
-
-    // ── Prompt ───────────────────────────────────────────────────────────────
-    var prompt='You are Jayden\'s personal coach. You know him — TAFE accounting student, works GoTab shifts, trains at the gym, does weekly reflections.\n\n'+ctx+'\nWrite a personalised morning check-in. Exactly 3 lines:\nLine 1: Acknowledge his specific day — name actual assessments, work, or events if present\nLine 2: One concrete suggestion tied to his context (if reflection data present, connect to the identified pattern or recommendation)\nLine 3: A question that feels personal to his actual situation — not generic\n\nRules: under 65 words. Use his name once. Warm and direct — not cheesy. Plain lines, no bullets or numbers.';
-
-    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.75}})})
-      .then(function(r){if(!r.ok)throw new Error('Gemini '+r.status);return r.json();})
-      .then(function(json){
-        var text=json.candidates[0].content.parts[0].text;
-        var lines=text.trim().split('\n').map(function(l){return l.replace(/^[\d.\-*]+\s*/,'').trim();}).filter(function(l){return l.length>0;});
-        var blocks=[];
-        if(lines[0])blocks.push({header:'Your Day Ahead',items:[lines[0]]});
-        if(lines[1])blocks.push({header:'Suggestion',items:[lines[1]]});
-        if(lines[2])blocks.push({header:'Check-in',items:[lines[2]]});
-        setCheckinBlocks(blocks.length>0?blocks:generateCheckinFallback(data));
-        setCheckinLoading(false);
-      })
-      .catch(function(e){showToast('Check-in failed: '+(e&&e.message?e.message:'unknown error'),'error');setCheckinBlocks(generateCheckinFallback(data));setCheckinLoading(false);});
-  }
   function toggleCalEv(id){trk("uni.gcal_event_toggle");setData(function(p){const ce=p.uni.completedEvents||[];const next=ce.indexOf(id)!==-1?ce.filter(function(x){return x!==id;}):ce.concat([id]);return{...p,uni:{...p.uni,completedEvents:next}};});}
-  function brOpener(mode){
-    if(mode==="evening"){
-      return [{role:"assistant",persona:"Chris",text:"Walk me through your day. What actually happened — not the highlight reel?",ts:Date.now()}];
-    }
-    if(mode==="drift"){
-      return [{role:"assistant",persona:"Chris",text:"You opened this in the middle of the day. That usually means something's off. What's going on right now?",ts:Date.now()}];
-    }
-    return [];
-  }
-  function brOpen(){
-    trk("boardroom.open");
-    setShowBoardroom(true);
-    var b=data.boardroom||{};
-    if(b.nudgePending){setData(function(p){return{...p,boardroom:{...(p.boardroom||{}),nudgePending:false}};});}
-    if(brMessages&&brMessages.length) return;
-    if(b.messages&&b.messages.length){
-      setBrMessages(b.messages);
-      if(b.lastSpeaker) setBrLastSpeaker(b.lastSpeaker);
-      return;
-    }
-    if(!b.onboarded){
-      setBrMessages([{role:"assistant",persona:"Chris",text:"Before we get into tasks — I want to understand you, not just your to-do list. What does \"better\" actually look like for you right now?",ts:Date.now()}]);
-      setBrLastSpeaker("Chris");
-    } else {
-      var seed=brOpener(brSessionMode());
-      if(seed.length){
-        setBrMessages(seed);
-        setBrLastSpeaker(seed[seed.length-1].persona);
-      }
-    }
-  }
-  function brSessionMode(){
-    var h=new Date().getHours();
-    if(!(data.boardroom&&data.boardroom.onboarded)) return "onboarding";
-    if(h>=17) return "evening";
-    return "drift";
-  }
-  function brSend(){
-    var text=brInput.trim();
-    if(!text||brLoading) return;
-    if(!groqKey.trim()){showToast("Add your Groq API key in Settings first","warn");return;}
-    var hist=brMessages.map(function(m){return m.role==="user"?{role:"user",content:m.text}:{role:"assistant",content:m.persona+": "+m.text};}); // history BEFORE this message
-    var userMsg={role:"user",persona:null,text:text,ts:Date.now()};
-    setBrMessages(function(p){return p.concat([userMsg]);});
-    setBrInput("");
-    var intent=BoardroomService.detectMode(text);
-    var wasPending=brPendingIntent;
-    if(intent==="ambiguous"){
-      if(wasPending&&wasPending.reconfirmed){ brRun(text,"direction",hist,userMsg); return; } // asked twice — stop guessing, default to direction
-      setBrPendingIntent({text:text,hist:hist,userMsg:userMsg,reconfirmed:!!wasPending}); // UI shows the one-tap confirm; no model call
-      return;
-    }
-    setBrPendingIntent(null);
-    brRun(text,intent,hist,userMsg);
-  }
-  // Tap-to-confirm when intent was ambiguous: route the original message to the chosen mode.
-  function brConfirmIntent(intent){
-    if(!brPendingIntent) return;
-    var pi=brPendingIntent;
-    setBrPendingIntent(null);
-    brRun(pi.text,intent,pi.hist,pi.userMsg);
-  }
-  // Shared runner: 'direction' → deliberation loop, 'howto' → step-by-step. userMsg is already rendered; hist is the history before it.
-  function brRun(text,intent,hist,userMsg){
-    setBrLoading(true);
-    setBrIntentMode(intent);
-    var mode=brSessionMode();
-    var cachedEvs=[];try{var ce=localStorage.getItem('__gcal_events__');if(ce)cachedEvs=JSON.parse(ce);}catch(_){}
-    var ctx=BoardroomService.buildContext(data,{todayStr:todayStr,dStr:dStr,daysBetween:daysBetween,isGoTabEvent:isGoTabEvent,thisWeek:thisWeek,cachedEvs:cachedEvs});
-    var ns=(data.boardroom&&data.boardroom.northStar)||"";
-    var km=(data.boardroom&&data.boardroom.keyMoments)||[];
-    var goals=(data.boardroom&&data.boardroom.goals)||[];
-    var projectContext=(data.boardroom&&data.boardroom.projectContext)||"";
-    var coachMsgs=[];
-    var onTurn=function(turn){
-      var m={role:"assistant",persona:turn.persona,text:turn.text,ts:Date.now()};
-      coachMsgs.push(m);
-      setBrMessages(function(p){return p.concat([m]);});
-    };
-    var run=intent==="howto"
-      ? BoardroomService.howTo(ctx,ns,goals,projectContext,mode,hist,text,onTurn)
-      : BoardroomService.deliberate(ctx,ns,km,goals,mode,hist,text,onTurn);
-    run.then(function(replies){
-      var last=(replies&&replies.length)?replies[replies.length-1].persona:"Chris";
-      setBrLastSpeaker(last);
-      setData(function(p){
-        var msgs=(p.boardroom&&p.boardroom.messages)||[];
-        return{...p,boardroom:{...(p.boardroom||{}),messages:msgs.concat([userMsg].concat(coachMsgs)),sessionStartedAt:(p.boardroom&&p.boardroom.sessionStartedAt)||new Date().toISOString(),lastSpeaker:last}};
-      });
-      setBrLoading(false);
-    }).catch(function(e){
-      // Preserve any turns that already streamed before the error (e.g. a 429 mid-deliberation).
-      if(coachMsgs.length){
-        setBrLastSpeaker(coachMsgs[coachMsgs.length-1].persona);
-        setData(function(p){
-          var msgs=(p.boardroom&&p.boardroom.messages)||[];
-          return{...p,boardroom:{...(p.boardroom||{}),messages:msgs.concat([userMsg].concat(coachMsgs)),sessionStartedAt:(p.boardroom&&p.boardroom.sessionStartedAt)||new Date().toISOString()}};
-        });
-      }
-      if(e&&e.rateLimited) showToast("Boardroom paused — Groq's free limit was hit. Wait ~30s, then continue.","warn");
-      else showToast("Boardroom: "+(e&&e.message||"error"),"error");
-      setBrLoading(false);
-    });
-  }
-  function brEndSession(){
-    if(brMessages.filter(function(m){return m.role==="user";}).length<1){setShowBoardroom(false);return;}
-    setBrLoading(true);
-    setBrClosing(true);
-    var mode=brSessionMode();
-    var fullTranscript=brMessages.slice();
-    var existingNS=(data.boardroom&&data.boardroom.northStar)||"";
-    BoardroomService.closingRound(fullTranscript,existingNS).then(function(closingMsgs){
-      var allMsgs=fullTranscript.concat(closingMsgs.map(function(m){return{role:"assistant",persona:m.persona,text:m.text,ts:Date.now()};}));
-      setBrMessages(function(p){return p.concat(closingMsgs.map(function(m){return{role:"assistant",persona:m.persona,text:m.text,ts:Date.now()};}));});
-      return BoardroomService.summarizeSession(allMsgs,mode).then(function(km){
-        var newMoment={date:todayStr(),summary:km.summary,commitments:(km.commitments||[]).map(function(c){return{text:c,done:false};}),mode:mode,transcript:allMsgs.map(function(m){return{role:m.role,persona:m.persona||null,text:m.text};})};
-        // Surface the session's commitments as addable to-do tasks so a concluded session
-        // always leaves Jayden with something actionable (even if no long-term goal surfaced).
-        setBrTaskProposals((km.commitments||[]).map(function(c){return typeof c==="string"?c:(c&&c.text)||"";}).filter(Boolean));
-        var prev=(data.boardroom&&data.boardroom.keyMoments)||[];
-        var existingGoals=(data.boardroom&&data.boardroom.goals)||[];
-        function finishSave(moments,nsVal){
-          setData(function(p){return{...p,boardroom:{...(p.boardroom||{}),northStar:nsVal||(p.boardroom&&p.boardroom.northStar)||"",keyMoments:moments,messages:[],sessionStartedAt:null,lastSpeaker:null}};});
-          setBrMessages([]);
-          setBrLastSpeaker(null);
-          setBrClosing(false);
-          setBrLoading(false);
-          setShowBoardroom(false);
-          showToast(nsVal&&!existingNS?"Session saved · North Star set":"Session saved","success");
-          setPage("Boardroom");
-        }
-        function saveWithGoals(moments,nsVal){
-          BoardroomService.extractGoals(allMsgs,existingGoals).then(function(proposed){
-            setBrGoalProposals(proposed||[]);
-            if(prev.length>=15){
-              BoardroomService.amalgamate(prev.slice(0,10)).then(function(patterns){
-                var compacted=patterns.map(function(s){return{date:"pattern",summary:s,commitments:[],mode:"amalgamated"};});
-                finishSave(compacted.concat(prev.slice(10)).concat([moments]),nsVal);
-              }).catch(function(){finishSave(prev.concat([moments]).slice(-15),nsVal);});
-            } else {
-              finishSave(prev.concat([moments]),nsVal);
-            }
-          }).catch(function(){finishSave(prev.concat([moments]).slice(-15),nsVal);});
-        }
-        // Ensure a North Star is defined — synthesise one from this session if none exists yet,
-        // so the conclusion always anchors short-term steps to a long-term direction.
-        if(existingNS){ saveWithGoals(newMoment,existingNS); }
-        else { BoardroomService.buildNorthStar(allMsgs).then(function(ns){ saveWithGoals(newMoment,(ns||"").trim()); }).catch(function(){ saveWithGoals(newMoment,""); }); }
-      });
-    }).catch(function(){
-      setBrClosing(false);
-      setBrLoading(false);
-      setShowBoardroom(false);
-    });
-  }
-  function brAcceptGoal(proposed) {
-    var newGoal={
-      id: Date.now()+'_'+Math.random().toString(36).slice(2,7),
-      title: proposed.title,
-      area: proposed.area,
-      status: "active",
-      createdAt: todayStr(),
-      targetDate: null,
-      achievedAt: null,
-      milestones: []
-    };
-    setData(function(p){
-      var goals=(p.boardroom&&p.boardroom.goals)||[];
-      return{...p,boardroom:{...(p.boardroom||{}),goals:goals.concat([newGoal])}};
-    });
-    setBrGoalProposals(function(p){return p.filter(function(g){return g.title!==proposed.title;});});
-  }
-  function brSkipGoal(proposed){
-    setBrGoalProposals(function(p){return p.filter(function(g){return g.title!==proposed.title;});});
-  }
-  function brAcceptTask(text){
-    setData(function(p){var ts=(p.personal&&p.personal.tasks)||[];return{...p,personal:{...p.personal,tasks:ts.concat([{id:Date.now(),name:text,cat:"Errands",priority:"normal",due:null,done:false,addedAt:todayStr(),editedAt:null}])}};});
-    setBrTaskProposals(function(p){return p.filter(function(t){return t!==text;});});
-    showToast("Task added","success");
-  }
-  function brSkipTask(text){
-    setBrTaskProposals(function(p){return p.filter(function(t){return t!==text;});});
-  }
-  function brMarkGoalAchieved(goalId){
-    setData(function(p){
-      var goals=(p.boardroom&&p.boardroom.goals)||[];
-      var updated=goals.map(function(g){return g.id===goalId?{...g,status:"achieved",achievedAt:todayStr()}:g;});
-      return{...p,boardroom:{...(p.boardroom||{}),goals:updated}};
-    });
-  }
-  function brToggleCommitment(momentIdx, commitIdx){
-    setData(function(p){
-      var km=(p.boardroom&&p.boardroom.keyMoments)||[];
-      var updated=km.map(function(m,mi){
-        if(mi!==momentIdx) return m;
-        var commits=m.commitments||[];
-        var newCommits=commits.map(function(c,ci){
-          if(ci!==commitIdx) return c;
-          if(typeof c==='string') return c;
-          return{...c,done:!c.done};
-        });
-        return{...m,commitments:newCommits};
-      });
-      return{...p,boardroom:{...(p.boardroom||{}),keyMoments:updated}};
-    });
-  }
-  function brFinishOnboarding(){
-    if(brMessages.filter(function(m){return m.role==="user";}).length<1){showToast("Chat a bit first so we can set your North Star","warn");return;}
-    setBrLoading(true);
-    var transcript=brMessages.slice();
-    var existingGoals=(data.boardroom&&data.boardroom.goals)||[];
-    BoardroomService.buildNorthStar(transcript).then(function(ns){
-      return BoardroomService.summarizeSession(transcript,"onboarding").then(function(km){
-        var moment={date:todayStr(),summary:km.summary,commitments:(km.commitments||[]).map(function(c){return{text:c,done:false};}),mode:"onboarding",transcript:transcript.map(function(m){return{role:m.role,persona:m.persona||null,text:m.text};})};
-        setData(function(p){
-          var pb=p.boardroom||{};
-          var pkm=pb.keyMoments||[];
-          return{...p,boardroom:{...pb,onboarded:true,northStar:(ns||"").trim(),keyMoments:pkm.concat([moment]),messages:[],sessionStartedAt:null,lastSpeaker:null}};
-        });
-        BoardroomService.extractGoals(transcript,existingGoals).then(function(proposed){setBrGoalProposals(proposed||[]);}).catch(function(){});
-        setBrTaskProposals((km.commitments||[]).map(function(c){return typeof c==="string"?c:(c&&c.text)||"";}).filter(Boolean));
-        setBrMessages([]);
-        setBrLastSpeaker(null);
-        setBrLoading(false);
-        setShowBoardroom(false);
-        showToast("North Star set. The Boardroom knows your direction now.","success");
-        setPage("Boardroom");
-      });
-    }).catch(function(e){setBrLoading(false);showToast("Couldn't finish setup: "+(e&&e.message||"error"),"error");});
-  }
-  function brRedoConsultation(){
-    if(!window.confirm("Start a fresh consultation? It sets a new North Star — your current one is kept in the Session Log below, and your goals and history stay untouched.")) return;
-    trk("boardroom.redo");
-    setData(function(p){return{...p,boardroom:{...(p.boardroom||{}),onboarded:false,messages:[],sessionStartedAt:null,lastSpeaker:null}};});
-    setBrMessages([{role:"assistant",persona:"Chris",text:"Let's reset and go deep again. What does \"better\" actually look like for you right now — today, not in theory?",ts:Date.now()}]);
-    setBrLastSpeaker("Chris");
-    setShowBoardroom(true);
-  }
   // ── Backup & restore helpers ───────────────────────────────────────────────
   function getLatestBackup(){
     try{
@@ -3487,21 +1327,6 @@ function App(){
       a.download="dashboard-backup-"+new Date().toISOString().slice(0,10)+".json";
       a.click();
     }catch(e){showToast("Export failed: "+e.message,"error");}
-  }
-  function downloadObsidianExport(){
-    if(!window._currentUser){showToast("Sign in first","error");return;}
-    if(capturesData.length===0){showToast("Visit the Journal → Captures tab first so they load, then try again","warn");return;}
-    var payload={
-      exportedAt:new Date().toISOString(),
-      captures:capturesData,
-      reflections:data.reflections||[]
-    };
-    var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="obsidian-export.json";
-    a.click();
-    showToast("Downloaded — move to my-project folder then run: node export-to-obsidian.js","success");
   }
   function restoreFromBackup(){
     var bk=getLatestBackup();
@@ -3524,7 +1349,7 @@ function App(){
     if(!addAssessForm.name||!addAssessForm.date)return;
     const na={id:"custom-"+Date.now(),subject:addAssessForm.subject,name:addAssessForm.name,type:addAssessForm.type,date:addAssessForm.date,done:false};
     setData(function(p){return{...p,uni:{...p.uni,assessments:(p.uni.assessments||[]).concat([na])}};});
-    setAddAssessForm({subject:"WIA&B",name:"",type:"SUBMISSION",date:todayStr()});
+    setAddAssessForm({subject:"Other",name:"",type:"SUBMISSION",date:todayStr()});
     setShowAddAssess(false);
   }
   async function parseWithGemini(){
@@ -3534,7 +1359,7 @@ function App(){
     try{localStorage.setItem('__gemini_key__',key);}catch(_){}
     setGeminiLoading(true);setGeminiPreview(null);
     try{
-      const prompt="Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: "+syllabusStart+"\nWeek 1 = week of "+syllabusStart+"\nToday: "+todayStr()+"\n\nSubjects (use exact keys): WIA&B, POB, BAS/IAS, FinStmts NRE, Payroll, PFR, Law\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n"+syllabusText;
+      const prompt="Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: "+syllabusStart+"\nWeek 1 = week of "+syllabusStart+"\nToday: "+todayStr()+"\n\nSubjects (use exact keys): "+(Object.keys(SUBJECTS).join(", ")||"invent short subject codes (e.g. ACC1) and reuse them consistently")+"\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n"+syllabusText;
       const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1}})});
       if(!resp.ok)throw new Error("Gemini API error "+resp.status);
       const json=await resp.json();
@@ -3564,81 +1389,6 @@ function App(){
     setData(function(p){const ts=p.personal.tasks||[];return{...p,personal:{...p.personal,tasks:ts.map(function(t){return t.id===editTaskId?{...t,...editTaskForm,editedAt:todayStr()}:t;})}}; });
     trk("task.edit");setEditTaskId(null);setEditTaskForm({});
     showToast("Task updated!","success");
-  }
-  function logBW(){
-    if(!bwIn)return;
-    if(window.DataValidator){
-      const r=DataValidator.validate("bodyWeight",{weight:Number(bwIn),date:bwDate||todayStr()});
-      if(!r.valid){showToast(r.firstError);return;}
-    }
-    trk("gym.bodyweight_log");
-    const entryDate=bwDate||todayStr();
-    setData(function(p){
-      const existing=(p.gym.bodyWeight||[]).filter(function(e){return e.date!==entryDate;});
-      const updated=existing.concat([{date:entryDate,weight:Number(bwIn)}]).sort(function(a,b){return a.date.localeCompare(b.date);});
-      return{...p,gym:{...p.gym,bodyWeight:updated,lastBWWeek:entryDate>=thisWeek?thisWeek:p.gym.lastBWWeek}};
-    });
-    setBwIn("");setBwDate(todayStr());setBwEditing(false);
-    showToast("Body weight logged!","success");
-  }
-  function deleteBWEntry(dateStr){
-    setData(function(p){
-      var newBW=(p.gym.bodyWeight||[]).filter(function(e){return e.date!==dateStr;});
-      return{...p,gym:{...p.gym,bodyWeight:newBW,lastBWWeek:dateStr>=thisWeek?null:p.gym.lastBWWeek}};
-    });
-    showToast("Entry removed","success");
-  }
-  function submitCapture(){trk("capture.save");
-    if(!captureText.trim())return;
-    if(!window.GeminiService){showToast("Gemini service not loaded.","error");return;}
-    setCaptureLoading(true);setCaptureResult(null);
-    window.GeminiService.classify(captureText).then(function(result){
-      setCaptureResult(result);setCaptureLoading(false);
-      if(window._currentUser&&window._db){
-        _db.collection('users').doc(window._currentUser.uid).collection('captures').add({
-          uid:window._currentUser.uid,
-          type:result.type||"thought",
-          title:result.title||"",
-          content:result.content||"",
-          formula:result.formula||"",
-          example:result.example||"",
-          subject:result.subject||"",
-          tags:result.tags||[],
-          rawInput:captureText,
-          date:firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function(){setCaptureText("");})
-          .catch(function(e){showToast("Save failed — "+(e.message||"check connection."),"error");});
-      }
-    }).catch(function(e){
-      setCaptureLoading(false);
-      showToast("Capture failed: "+(e.message||"Check your Gemini API key in settings."),"error");
-    });
-  }
-
-  function openEditCapture(c,ev){
-    if(ev)ev.stopPropagation();
-    setEditCaptureData({...c});
-    setEditCaptureTagStr((c.tags||[]).join(", "));
-  }
-  function saveEditCapture(){trk("capture.edit");
-    if(!editCaptureData||!window._currentUser||!window._db)return;
-    var tagsArr=editCaptureTagStr.split(",").map(function(t){return t.trim().toLowerCase();}).filter(Boolean);
-    _db.collection('users').doc(window._currentUser.uid).collection('captures').doc(editCaptureData.id).update({
-      title:editCaptureData.title||"",
-      content:editCaptureData.content||"",
-      formula:editCaptureData.formula||"",
-      example:editCaptureData.example||"",
-      tags:tagsArr,
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    }).then(function(){
-      setCapturesData(function(prev){return prev.map(function(c){
-        if(c.id!==editCaptureData.id)return c;
-        return{...c,title:editCaptureData.title,content:editCaptureData.content,formula:editCaptureData.formula,example:editCaptureData.example,tags:tagsArr};
-      });});
-      showToast("Capture updated — will re-export on next sync","success");
-      setEditCaptureData(null);
-    }).catch(function(e){showToast("Save failed: "+e.message,"error");});
   }
 
   function nearestHalfHour(){
@@ -3672,42 +1422,6 @@ function App(){
     setShowTimePicker(false);setScheduleTaskId(null);
   }
 
-  function saveNextSess(){
-    const rows=nxtRows.filter(function(r){return r.exercise&&r.weight;});
-    if(rows.length===0){showToast("Add at least one exercise with a weight.");return;}
-    if(window.DataValidator){
-      const r=DataValidator.validate("gymWorkout",{name:nextRot?nextRot.name:"Next Session",date:todayStr(),sets:rows});
-      if(!r.valid){showToast(r.firstError);return;}
-    }
-    const name=nextRot?nextRot.name:"Next Session";
-    const rotId=nextRot?nextRot.id:null;
-    const today=todayStr();
-    const wk={id:Date.now(),name:name,date:today,rotId:rotId,sets:rows.map(function(r,i){return{...r,id:i+1};})};
-    setData(function(p){
-      const rl=p.gym.rotation?p.gym.rotation.length:1;
-      // Write exercises+weights back to rotation template so next session pre-fills
-      const newRot=(p.gym.rotation||[]).map(function(rt){
-        if(rt.id!==rotId)return rt;
-        return{...rt,exercises:rows.map(function(r){return{id:r.id||Date.now(),exercise:r.exercise,sets:r.sets,reps:r.reps,weight:r.weight};})};
-      });
-      // Log each exercise weight for progression tracking
-      var newExercises=[...(p.gym.exercises||[])];
-      rows.forEach(function(r){
-        var idx=newExercises.findIndex(function(e){return e.name&&e.name.toLowerCase()===r.exercise.toLowerCase();});
-        var logEntry={date:today,weight:Number(r.weight)||0};
-        if(idx>=0){
-          newExercises[idx]={...newExercises[idx],logs:[...(newExercises[idx].logs||[]),logEntry]};
-        }else{
-          newExercises.push({id:'ex_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),name:r.exercise,logs:[logEntry]});
-        }
-      });
-      return{...p,gym:{...p.gym,workouts:(p.gym.workouts||[]).concat([wk]),rotIdx:((p.gym.rotIdx||0)+1)%Math.max(rl,1),rotation:newRot,exercises:newExercises}};
-    });
-    try{localStorage.removeItem('gym_draft');}catch(_){}
-    setGymDraftBanner(false);
-    setNxtRows([{id:1,exercise:"",sets:"",reps:"",weight:""},{id:2,exercise:"",sets:"",reps:"",weight:""},{id:3,exercise:"",sets:"",reps:"",weight:""}]);
-    showToast("Session saved!","success");
-  }
   function saveModal(){
    try{
     // Validate before saving — validator returns user-friendly messages
@@ -3719,62 +1433,15 @@ function App(){
       if(modal==="add_subject"){
         if(!mForm.name||!mForm.name.trim()){showToast("Subject name can't be empty.");return;}
       }
-      if(modal==="add_exercise"){
-        if(!mForm.name||!mForm.name.trim()){showToast("Exercise name can't be empty.");return;}
-      }
-      if(modal==="log_weight"){
-        const r=DataValidator.validate("exerciseLog",{weight:Number(mForm.weight),date:todayStr()});
-        if(!r.valid){showToast(r.firstError);return;}
-      }
     }
     if(modal==="add_subject"){trk("uni.subject_add");setData(function(p){return{...p,uni:{...p.uni,subjects:p.uni.subjects.concat([{id:Date.now(),name:mForm.name,progress:0}])}};});}
-    else if(modal==="add_exercise"){trk("gym.exercise_add");setData(function(p){return{...p,gym:{...p.gym,exercises:p.gym.exercises.concat([{id:Date.now(),name:mForm.name,logs:[]}])}};});}
-    else if(modal==="log_weight")setData(function(p){return{...p,gym:{...p.gym,exercises:p.gym.exercises.map(function(ex){return ex.id===mForm.exId?{...ex,logs:ex.logs.concat([{date:todayStr(),weight:Number(mForm.weight)}])}:ex;})}};});
     else if(modal==="add_task"){trk("task.add");setData(function(p){const ts=p.personal.tasks||[];return{...p,personal:{...p.personal,tasks:ts.concat([{id:Date.now(),name:mForm.name,cat:mForm.cat||"Errands",priority:mForm.priority||"normal",due:mForm.due||null,done:false,addedAt:todayStr(),editedAt:null}])}};});}
-    else if(modal==="edit_rotation"){
-      var ri=mForm.rotIdx;
-      setData(function(p){
-        var rot=(p.gym.rotation||[]).map(function(r,i){
-          return i===ri?{...r,name:mForm.rName||r.name,focus:mForm.rFocus,exercises:(mForm.exercises||[]).filter(function(ex){return ex.exercise&&ex.exercise.trim();})}:r;
-        });
-        return{...p,gym:{...p.gym,rotation:rot}};
-      });
-      setModal(null);setMForm({});showToast("Template updated!","success");return;
-    }
     setModal(null);setMForm({});
     showToast("Saved!","success");
    }catch(err){captureError(err,"saveModal");}
   }
   function updateFinance(fin){setData(function(p){return{...p,finance:fin};});}
-  function updateInvest(inv){setData(function(p){return{...p,invest:inv};});}
-  function updateWork(w){setData(function(p){return{...p,work:w};});}
-  function updateProjects(pr){setData(function(p){return{...p,projects:pr};});}
   function updateShopping(sh){setData(function(p){return{...p,shopping:sh};});}
-  // Append one item to the shopping list (used by the "+ Add to shopping" button on project buy-steps).
-  function addToShopping(item){setData(function(p){var cur=Array.isArray(p.shopping)?p.shopping:[];if(item.key&&cur.some(function(x){return x.key===item.key&&!x.done;}))return p;return{...p,shopping:cur.concat([item])};});}
-  function requestImmediateSave(){_flushNow.current=true;} // bypass the 2s debounce on the next data save
-  function submitRefl(){
-    if(!reflIn.trim()){showToast("Write something before continuing.");return;}
-    const na=reflAns.concat([{q:REFL_QS[reflStep-1],a:reflIn}]);
-    setReflAns(na);setReflIn("");
-    if(reflStep<REFL_QS.length){
-      setReflStep(reflStep+1);
-    }else{
-      // Final step — validate the full answer set before analysing
-      if(window.DataValidator){
-        const r=DataValidator.validate("reflection",{answers:na});
-        if(!r.valid){showToast(r.firstError);return;}
-      }
-      trk("reflection.submit");
-      setReflStep(REFL_QS.length+1);
-      setReflAnalysisLoading(true);
-      OllamaService.analyzeReflection(na,data.reflections).then(function(an){
-        const analysis=an||analyzeReflectionFallback(na,data.reflections);
-        setReflAnalysis(analysis);setReflAnalysisLoading(false);
-        setData(function(p){return{...p,reflections:p.reflections.concat([{id:Date.now(),date:new Date().toISOString(),answers:na.map(function(qa,i){return{question:qa.q,answer:qa.a,area:REFL_LABELS[i]};}),analysis:analysis}])};});
-      }).catch(function(){setReflAnalysisLoading(false);showToast("Analysis failed — reflection was still saved.","warn");});
-    }
-  }
 
   function evColor(ev){return ev.calColor||"#4285F4";}
   function evLabel(ev){const keys=Object.keys(SUBJECTS);const match=keys.find(function(k){return ev.title&&ev.title.toUpperCase().includes(k.toUpperCase());});return match||ev.calName||"Google";}
@@ -3873,7 +1540,7 @@ function App(){
     <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(ellipse 70% 55% at 82% 8%,rgba(40,90,210,0.30) 0%,transparent 60%),radial-gradient(ellipse 65% 60% at 12% 92%,rgba(20,40,120,0.34) 0%,transparent 62%),#0a0a0a",fontFamily:"'Geist',system-ui,sans-serif"}}>
       <div style={{background:"rgba(255,255,255,0.07)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",border:"0.5px solid rgba(255,255,255,0.16)",borderRadius:20,padding:"40px 36px",textAlign:"center",maxWidth:340,width:"90%",boxShadow:"0 8px 40px rgba(0,0,0,0.5)"}}>
         <div style={{display:"flex",justifyContent:"center",color:T.accent,marginBottom:8}}><UIcon name="sparkle" size={30}/></div>
-        <div style={{fontSize:20,fontWeight:700,color:T.text,marginBottom:6}}>Jayden's Dashboard</div>
+        <div style={{fontSize:20,fontWeight:700,color:T.text,marginBottom:6}}>Maya's Dashboard</div>
         <div style={{fontSize:13,color:T.text2,marginBottom:28,lineHeight:1.6}}>Sign in with Google to access your dashboard and sync your data across devices.</div>
         <button onClick={function(){
           var isMobileUA=/iphone|ipad|ipod|android/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -3897,25 +1564,6 @@ function App(){
     <div className="dashboard-reveal" style={{fontFamily:"'Geist',system-ui,sans-serif",minHeight:"100vh",background:"transparent",color:T.text,position:"relative",boxSizing:"border-box",paddingLeft:mob?0:(navCollapsed?80:230),transition:"padding-left 0.22s cubic-bezier(0.23,1,0.32,1)"}}>
       {/* Status info lives in the sidebar sync dot + Logs button */}
       {/* Full monitoring panel modal */}
-      {showMonitor&&window.MonitoringPanel&&<MonitoringPanel
-        onClose={function(){setShowMonitor(false);}}
-        settings={{geminiKey:geminiKey,groqKey:groqKey,githubPAT:(data.settings&&data.settings.githubPAT)||""}}
-        onSaveSettings={function(s){
-          if(s.geminiKey!==undefined){
-            var k=s.geminiKey.trim();
-            setGeminiKey(k);
-            try{localStorage.setItem('__gemini_key__',k);}catch(_){}
-          }
-          if(s.groqKey!==undefined){
-            var gk=s.groqKey.trim();
-            setGroqKey(gk);
-            try{localStorage.setItem('__groq_key__',gk);}catch(_){}
-          }
-          if(s.githubPAT!==undefined){
-            setData(function(p){return{...p,settings:{...(p.settings||{}),githubPAT:s.githubPAT.trim()}};});
-          }
-        }}
-      />}
       {/* Toast notification — auto-dismisses after 3.5s, never blocks interaction */}
       {toast&&<div className="toast-popup" style={{position:"fixed",bottom:mob?90:28,left:"50%",transform:"translateX(-50%)",
         background:toast.type==="success"?"rgba(105,240,174,0.97)":toast.type==="warn"?"rgba(255,209,102,0.97)":"rgba(255,107,107,0.97)",
@@ -3941,10 +1589,10 @@ function App(){
       {!mob&&<nav style={{position:"fixed",left:0,top:0,bottom:0,width:navCollapsed?68:218,zIndex:50,display:"flex",flexDirection:"column",padding:navCollapsed?"18px 10px":"18px 14px",gap:3,background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",borderRight:"1px solid rgba(255,255,255,0.10)",boxShadow:"8px 0 32px rgba(0,0,0,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",transition:"width 0.22s cubic-bezier(0.23,1,0.32,1)",overflowY:"auto",overflowX:"hidden"}}>
         {/* Rail header — avatar, name, sync dot */}
         <div style={{display:"flex",alignItems:"center",gap:10,padding:navCollapsed?"0 0 16px":"2px 4px 16px",borderBottom:"0.5px solid rgba(255,255,255,0.08)",marginBottom:10,justifyContent:navCollapsed?"center":"flex-start"}}>
-          <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,overflow:"hidden",background:"linear-gradient(135deg,#5b8cff,#3a5fcc)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:"#fff"}}>{authUser&&authUser.photoURL?<img src={authUser.photoURL} alt="" style={{width:34,height:34,borderRadius:"50%"}}/>:"J"}</div>
+          <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,overflow:"hidden",background:"linear-gradient(135deg,#5b8cff,#3a5fcc)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:"#fff"}}>{authUser&&authUser.photoURL?<img src={authUser.photoURL} alt="" style={{width:34,height:34,borderRadius:"50%"}}/>:"M"}</div>
           {!navCollapsed&&<div style={{minWidth:0,flex:1}}>
             <div style={{display:"flex",alignItems:"center",gap:6}}>
-              <div style={{fontSize:14,fontWeight:600,color:T.text,letterSpacing:-0.2,whiteSpace:"nowrap"}}>Ashley</div>
+              <div style={{fontSize:14,fontWeight:600,color:T.text,letterSpacing:-0.2,whiteSpace:"nowrap"}}>Maya</div>
               <div title={syncStatus==="synced"?"Synced to cloud":syncStatus==="syncing"?"Saving...":syncStatus==="loading"?"Connecting...":"Offline — saved locally"} style={{width:7,height:7,borderRadius:"50%",flexShrink:0,background:syncStatus==="synced"?T.success:syncStatus==="syncing"?T.warn:syncStatus==="loading"?T.text3:T.danger,boxShadow:syncStatus==="synced"?"0 0 6px "+T.success:syncStatus==="syncing"?"0 0 6px "+T.warn:"none",transition:"background 0.4s"}}/>
             </div>
             <div style={{fontSize:11,color:T.text3,marginTop:1}}>Personal Dashboard</div>
@@ -3964,31 +1612,6 @@ function App(){
           <button onClick={exportData} title="Download all your data as JSON backup" style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"10px 0":"9px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:"pointer",background:"transparent",color:T.text2,fontSize:12.5,fontWeight:500}}>
             <span style={{display:"flex",flexShrink:0}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 11l5 4 5-4M5 21h14"/></svg></span>
             {!navCollapsed&&<span style={{whiteSpace:"nowrap"}}>Export data</span>}
-          </button>
-          <button
-            disabled={obsExportStatus==="running"}
-            title="Trigger Obsidian export now via GitHub Actions"
-            onClick={function(){
-              var pat=(data.settings&&data.settings.githubPAT||"").trim();
-              if(!pat){showToast("GitHub PAT not set — add it in Settings.","error");return;}
-              trk("export.manual");
-              setObsExportStatus("running");
-              fetch("https://api.github.com/repos/jaydenpineda30-glitch/obsidian-notes/actions/workflows/export.yml/dispatches",{
-                method:"POST",
-                headers:{"Authorization":"Bearer "+pat,"Content-Type":"application/json","Accept":"application/vnd.github+json"},
-                body:JSON.stringify({ref:"main"})
-              }).then(function(r){
-                if(r.status===204){setObsExportStatus("done");showToast("Export triggered — notes will appear in Obsidian in ~30s","success");setTimeout(function(){setObsExportStatus("idle");},4000);}
-                else{setObsExportStatus("error");showToast("Export trigger failed (status "+r.status+")","error");setTimeout(function(){setObsExportStatus("idle");},3000);}
-              }).catch(function(){setObsExportStatus("error");showToast("Export trigger failed — check connection","error");setTimeout(function(){setObsExportStatus("idle");},3000);});
-            }}
-            style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"10px 0":"9px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:obsExportStatus==="running"?"default":"pointer",background:"transparent",color:obsExportStatus==="running"?T.text3:obsExportStatus==="done"?T.success:T.text2,fontSize:12.5,fontWeight:500}}>
-            <span style={{display:"flex",flexShrink:0}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg></span>
-            {!navCollapsed&&<span style={{whiteSpace:"nowrap"}}>{obsExportStatus==="running"?"Exporting…":obsExportStatus==="done"?"Exported ✓":"Obsidian sync"}</span>}
-          </button>
-          <button onClick={function(){setShowMonitor(true);}} title="System logs & health" style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"10px 0":"9px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:"pointer",background:"transparent",color:T.text2,fontSize:12.5,fontWeight:500}}>
-            <span style={{display:"flex",flexShrink:0}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-            {!navCollapsed&&<span style={{whiteSpace:"nowrap"}}>Logs</span>}
           </button>
           <button onClick={function(){_auth.signOut();}} title="Sign out" style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"10px 0":"9px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:"pointer",background:"transparent",color:T.text2,fontSize:12.5,fontWeight:500}}>
             <span style={{display:"flex",flexShrink:0}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span>
@@ -4010,7 +1633,7 @@ function App(){
         {page==="Dashboard"&&<div>
           {/* Greeting */}
           <div style={{marginBottom:18}}>
-            <div style={{fontSize:mob?20:24,fontWeight:800,letterSpacing:"-0.02em",color:"#eef3fb"}}>{(function(){var h=new Date().getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening";})()}, Ashley</div>
+            <div style={{fontSize:mob?20:24,fontWeight:800,letterSpacing:"-0.02em",color:"#eef3fb"}}>{(function(){var h=new Date().getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening";})()}, Maya</div>
             <div style={{fontSize:13,color:"#7a85a0",marginTop:4}}>{new Date().toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
           </div>
           {/* Bento masonry — cards pack by height, no dead gaps */}
@@ -4036,56 +1659,8 @@ function App(){
             </div>
             <ErrorBoundary name="ShoppingHome"><ShoppingHomeCard items={data.shopping||[]} onUpdate={updateShopping} onOpen={function(){setPage("Shopping");}} cardStyle={card({breakInside:"avoid"})} mob={mob}/></ErrorBoundary>
             <div style={{breakInside:"avoid",marginBottom:12}}><WeatherWidget mob={mob}/></div>
-            {nextRot&&<div className="card-rim" style={{...card({breakInside:"avoid"}),padding:"14px 16px"}}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
-                  <div style={{fontSize:12,color:"#eef3fb",fontWeight:700,letterSpacing:0.2}}>Next session</div>
-                  <button style={editPill} onClick={function(){setPage("Gym");}}>Open →</button>
-                </div>
-                <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:3}}>{nextRot.name}</div>
-                <div style={{fontSize:11,color:T.text2,lineHeight:1.4}}>{nextRot.focus}</div>
-                {nextRot.exercises&&nextRot.exercises.length>0&&<div style={{fontSize:10,color:T.text3,marginTop:4}}>{nextRot.exercises.length} exercise{nextRot.exercises.length!==1?"s":""} planned</div>}
-              </div>}
 
-          {/* Check-in (slim) */}
-          <div className="card-rim" style={{...card({breakInside:"avoid"}),marginBottom:12}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,marginBottom:(checkinOpen||todayEvs.length>0)?10:0}}>
-              <div style={{fontSize:10,color:T.text3,display:"flex",alignItems:"center",gap:5}}><div style={{width:5,height:5,borderRadius:"50%",background:T.accent}}/>Daily Check-in · {new Date().toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long"})}</div>
-              {checkinOpen
-                ?<div style={{display:"flex",gap:6}}><button style={{...btn,fontSize:11}} onClick={function(){trk("checkin.generate");doCheckin();}}>Refresh</button><button style={{...btn,fontSize:11}} onClick={function(){setCheckinOpen(false);}}>Hide</button></div>
-                :<button style={{...btnP,fontSize:11,padding:"5px 12px"}} onClick={function(){setCheckinOpen(true);if(checkinBlocks.length===0&&!checkinLoading){trk("checkin.generate");doCheckin();}}}>Generate check-in</button>}
-            </div>
-            {checkinOpen&&(checkinLoading?<div style={{fontSize:12,color:T.accent,display:"flex",alignItems:"center",gap:6}}><span style={{display:"inline-block",width:8,height:8,borderRadius:"50%",background:T.accent,animation:"pulse 1.2s ease-in-out infinite"}}/>AI is thinking...</div>:checkinBlocks.length===0?<div style={{fontSize:12,color:T.text3}}>Generating today's check-in…</div>:checkinBlocks.map(function(block,bi){return(<div key={bi} style={{marginBottom:10}}>{block.header&&<div style={{fontSize:11,fontWeight:600,color:T.accent,marginBottom:4}}>{block.header}</div>}{block.items.map(function(item,ii){return<div key={ii} style={{fontSize:13,lineHeight:1.7,color:T.text}}>{item}</div>;})}</div>);}))}
-            {todayEvs.length>0&&<div style={{marginTop:12,paddingTop:10,borderTop:"0.5px solid "+T.border,display:"flex",gap:6,flexWrap:"wrap"}}>{todayEvs.map(function(ev){const col=evColor(ev);return(<div key={ev.id} style={{display:"flex",alignItems:"center",gap:5,padding:"4px 9px",borderRadius:6,background:col+"18",border:"0.5px solid "+col+"40",flexShrink:0}}><div><div style={{fontSize:10,fontWeight:600,color:col}}>{evLabel(ev)}<span style={{fontWeight:400,color:T.text3}}> · {ev.time}</span></div><div style={{fontSize:9,color:T.text2}}>{ev.title.slice(0,32)}</div></div></div>);})}</div>}
-          </div>
 
-          {/* Goals */}
-          {(function(){
-            var b=data.boardroom||{};
-            if(!b.onboarded) return null;
-            var ag=(b.goals||[]).filter(function(g){return g.status==="active";});
-            var ns=b.northStar||"";
-            if(!ag.length&&!ns) return null;
-            return(
-              <div className="card-rim" style={{...card({breakInside:"avoid"}),borderLeft:"3px solid rgba(91,140,255,0.6)"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:ns?10:12}}>
-                  <div style={sT}>Goals</div>
-                  <button onClick={function(){setPage("Boardroom");}} style={{...btnGlass,fontSize:11,padding:"3px 10px"}}>Boardroom →</button>
-                </div>
-                {ns&&<div style={{fontSize:12,color:"rgba(255,255,255,0.42)",fontStyle:"italic",lineHeight:1.65,marginBottom:ag.length?14:4,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>"{ns}"</div>}
-                {ag.length===0&&<div style={{fontSize:12,color:T.text3,marginTop:4}}>Start a session to set your first goal.</div>}
-                {ag.map(function(g,i){
-                  var ts=getTagStyle(g.area);
-                  return(
-                    <div key={g.id} style={{display:"flex",alignItems:"center",gap:9,padding:"7px 0",borderBottom:i<ag.length-1?"0.5px solid rgba(255,255,255,0.06)":"none"}}>
-                      <span style={{width:6,height:6,borderRadius:"50%",flexShrink:0,background:ts.color,boxShadow:"0 0 6px "+ts.color}}/>
-                      <span style={{fontSize:10,padding:"2px 6px",borderRadius:4,...ts,flexShrink:0}}>{g.area}</span>
-                      <span style={{fontSize:13,color:"rgba(255,255,255,0.82)",lineHeight:1.4}}>{g.title}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })()}
 
           {/* Assessments */}
           <div className="card-rim" style={card({breakInside:"avoid"})}>
@@ -4096,63 +1671,6 @@ function App(){
                 <div style={{fontSize:10,color:days<=3?T.danger:T.text2,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>{dayLabel}</div>
               </div>);})}
             </div>
-          {/* Pre-fill weights */}
-          <div className="card-rim" style={card({breakInside:"avoid"})}>
-                <div style={sT}>Next session — pre-fill weights</div>
-                {!nextRot&&<div style={{fontSize:11,color:T.text2,marginBottom:8}}>Set up your rotation in the Gym tab.</div>}
-                {gymDraftBanner&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 13px",borderRadius:12,background:"rgba(225,234,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",boxShadow:"0 0 20px rgba(255,209,102,0.3),inset 0 1px 0 rgba(255,255,255,0.05)",marginBottom:10}}>
-                  <span style={{fontSize:11,color:T.warn}}>Unfinished session restored — keep logging or discard</span>
-                  <button onClick={function(){try{localStorage.removeItem('gym_draft');}catch(_){}setGymDraftBanner(false);setNxtRows(nextRot&&nextRot.exercises&&nextRot.exercises.length>0?nextRot.exercises.map(function(ex,i){return{id:ex.id||i+1,exercise:ex.exercise||"",sets:ex.sets||"",reps:ex.reps||"",weight:ex.weight||""};}):[{id:1,exercise:"",sets:"",reps:"",weight:""},{id:2,exercise:"",sets:"",reps:"",weight:""},{id:3,exercise:"",sets:"",reps:"",weight:""}]);}} style={{...btnGlass,fontSize:10,padding:"3px 10px"}}>Discard</button>
-                </div>}
-                <datalist id="homeExSuggestions">{(function(){var seen={};var names=[];((data.gym||{}).exercises||[]).forEach(function(ex){var n=(ex.name||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});((data.gym||{}).rotation||[]).forEach(function(r){(r.exercises||[]).forEach(function(ex){var n=(ex.exercise||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});});return names;})().map(function(n){return React.createElement("option",{key:n,value:n});})}</datalist>
-                {mob?nxtRows.map(function(row,i){return(<div key={row.id} style={{display:"grid",gridTemplateColumns:"1fr 52px 52px 64px",gap:5,marginBottom:6}}>
-                  <input style={{...inp,padding:"8px 8px",fontSize:12}} list="homeExSuggestions" placeholder={["Bench Press","Squat","OHP"][i]||"Exercise"} value={row.exercise} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,exercise:ev.target.value}:x;});});}}/>
-                  <input style={{...inp,padding:"8px 4px",fontSize:12}} type="number" placeholder="Sets" value={row.sets} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,sets:ev.target.value}:x;});});}}/>
-                  <input style={{...inp,padding:"8px 4px",fontSize:12}} type="number" placeholder="Reps" value={row.reps} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,reps:ev.target.value}:x;});});}}/>
-                  <input style={{...inp,padding:"8px 4px",fontSize:12}} type="number" placeholder="kg" value={row.weight} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,weight:ev.target.value}:x;});});}}/>
-                </div>);}):(
-                <div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 50px 50px 60px",gap:6,marginBottom:4}}>{["Exercise","Sets","Reps","kg"].map(function(h){return<div key={h} style={{fontSize:9,color:T.text3}}>{h}</div>;})}</div>
-                {nxtRows.map(function(row,i){return(<div key={row.id} style={{display:"grid",gridTemplateColumns:"1fr 50px 50px 60px",gap:6,marginBottom:6}}>
-                  <input style={inp} list="homeExSuggestions" placeholder={["Bench Press","Squat","Overhead Press"][i]||"Exercise"} value={row.exercise} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,exercise:ev.target.value}:x;});});}}/>
-                  <input style={inp} type="number" placeholder="4" value={row.sets} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,sets:ev.target.value}:x;});});}}/>
-                  <input style={inp} type="number" placeholder="8" value={row.reps} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,reps:ev.target.value}:x;});});}}/>
-                  <input style={inp} type="number" placeholder="80" value={row.weight} onChange={function(ev){setNxtRows(function(r){return r.map(function(x,j){return j===i?{...x,weight:ev.target.value}:x;});});}}/>
-                </div>);})}
-                </div>)}
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:4}}>
-                  <button style={btn} onClick={function(){setNxtRows(function(r){return r.concat([{id:Date.now(),exercise:"",sets:"",reps:"",weight:""}]);});}}>+ Row</button>
-                  <button style={btnP} onClick={saveNextSess}>Save to Gym →</button>
-                </div>
-              </div>
-              <div className="card-rim" style={card((!bwLogged&&dLeft<=3)?{boxShadow:"0 0 26px "+bwColMap[bwUrg]+"55,"+cardShadow,breakInside:"avoid"}:{breakInside:"avoid"})}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                  <div style={{fontSize:12,fontWeight:600,color:"#f3f7fd"}}>Weekly body weight</div>
-                  {!bwLogged&&<div style={{fontSize:10,color:bwColMap[bwUrg],fontWeight:600,padding:"2px 7px",borderRadius:99,background:bwColMap[bwUrg]+"18"}}>{dLeft}d left</div>}
-                </div>
-                {bwLogged&&!bwEditing
-                  ?<div>
-                    <div style={{display:"flex",alignItems:"center",gap:12,padding:"4px 0 8px"}}>
-                      <div style={{fontSize:32,color:T.success,lineHeight:1,fontWeight:700}}>✓</div>
-                      <div>
-                        <div style={{display:"flex",alignItems:"center",gap:8}}>
-                          <div style={{fontSize:22,fontWeight:700,color:T.success,lineHeight:1.1}}>{(function(){const e=(data.gym.bodyWeight||[]).find(function(e){return e.date>=thisWeek;});return e?e.weight+" kg":"Logged";})()}</div>
-                          <button style={{background:"none",border:"none",cursor:"pointer",color:T.text3,fontSize:16,opacity:0.45,lineHeight:1,padding:"0 2px"}} title="Delete this entry" onClick={function(){const e=(data.gym.bodyWeight||[]).find(function(en){return en.date>=thisWeek;});if(e)deleteBWEntry(e.date);}}>×</button>
-                        </div>
-                        <div style={{fontSize:10,color:T.success,opacity:0.75,marginTop:2}}>Logged this week</div>
-                      </div>
-                    </div>
-                    {(data.gym.bodyWeight||[]).length>=2&&<Sparkline data={data.gym.bodyWeight} color={T.success} width={180} height={40}/>}
-                    <button style={{...btn,fontSize:10,padding:"4px 10px",marginTop:8}} onClick={function(){const e=(data.gym.bodyWeight||[]).find(function(e){return e.date>=thisWeek;});if(e){setBwIn(String(e.weight));setBwDate(e.date);}else{setBwIn("");setBwDate(todayStr());}setBwEditing(true);}}>Edit / add past entry</button>
-                  </div>
-                  :<div>
-                    <div style={{fontSize:10,color:T.text3,marginBottom:8}}>{bwEditing?"Update your entry or add a past entry below":dLeft<=1?"Last chance — ends tomorrow!":dLeft<=3?"Log before the week ends":"Log once this week"}</div>
-                    <div style={{display:"flex",gap:6,marginBottom:6}}><input style={{...inp,flex:1}} type="number" step="0.1" placeholder="e.g. 81.2 kg" value={bwIn} onChange={function(ev){setBwIn(ev.target.value);}}/><button style={btnP} onClick={logBW}>Log</button></div>
-                    <input type="date" style={{...inp,padding:"6px 10px",fontSize:11,color:T.text3}} value={bwDate} onChange={function(ev){setBwDate(ev.target.value);}}/>
-                    {bwLogged&&bwEditing&&<button style={{...btn,fontSize:10,padding:"4px 10px",marginTop:6,opacity:0.6}} onClick={function(){setBwEditing(false);setBwIn("");setBwDate(todayStr());}}>Cancel</button>}
-                  </div>
-                }
-              </div>
           {/* Tasks */}
           <div className="card-rim" style={card({breakInside:"avoid"})}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={sT}>Tasks</div><button style={{...editPill,fontSize:14,padding:"2px 12px"}} onClick={function(){setModal("add_task");setMForm({priority:"normal",cat:"Errands"});}}>+</button></div>
@@ -4243,27 +1761,7 @@ function App(){
           })()}
         </div>}
 
-        {page==="Work"&&<div style={{maxWidth:mob?undefined:900}}><ErrorBoundary name="Work"><WorkSection mob={mob} data={data.work||{}} onUpdate={updateWork} onFlush={requestImmediateSave} gcalEvents={dedupedEvents}/></ErrorBoundary></div>}
 
-        {page==="Gym"&&<ErrorBoundary name="Gym"><GymSection mob={mob} gymData={data.gym} onAddEx={function(){setModal("add_exercise");setMForm({});}} onLogW={function(ex){setModal("log_weight");setMForm({exId:ex.id,exName:ex.name});}} onSave={function(wk){setData(function(p){
-  const rl=p.gym.rotation?p.gym.rotation.length:1;
-  const today=wk.date||todayStr();
-  // Write sets back to rotation template so next session pre-fills with updated weights
-  const newRot=(p.gym.rotation||[]).map(function(rt){
-    if(!wk.rotId||rt.id!==wk.rotId)return rt;
-    return{...rt,exercises:(wk.sets||[]).map(function(r){return{id:r.id||Date.now(),exercise:r.exercise,sets:r.sets,reps:r.reps,weight:r.weight};})};
-  });
-  // Log each exercise weight for progressive overload tracking
-  var newExercises=[...(p.gym.exercises||[])];
-  (wk.sets||[]).forEach(function(r){
-    if(!r.exercise)return;
-    var idx=newExercises.findIndex(function(e){return e.name&&e.name.toLowerCase()===r.exercise.toLowerCase();});
-    var logEntry={date:today,weight:Number(r.weight)||0};
-    if(idx>=0){newExercises[idx]={...newExercises[idx],logs:[...(newExercises[idx].logs||[]),logEntry]};}
-    else{newExercises.push({id:'ex_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),name:r.exercise,logs:[logEntry]});}
-  });
-  return{...p,gym:{...p.gym,workouts:(p.gym.workouts||[]).concat([wk]),rotIdx:((p.gym.rotIdx||0)+1)%Math.max(rl,1),rotation:newRot,exercises:newExercises}};
-});}} onUpdateRot={function(rot,idx){setData(function(p){return{...p,gym:{...p.gym,rotation:rot,rotIdx:idx}};});}} onDeleteBW={deleteBWEntry} onAddBW={function(entry){trk("gym.bodyweight_log");setData(function(p){const existing=(p.gym.bodyWeight||[]).filter(function(e){return e.date!==entry.date;});const updated=existing.concat([{date:entry.date,weight:Number(entry.weight)}]).sort(function(a,b){return a.date.localeCompare(b.date);});return{...p,gym:{...p.gym,bodyWeight:updated,lastBWWeek:entry.date>=thisWeek?thisWeek:p.gym.lastBWWeek}};});showToast("Body weight logged!","success");}}/></ErrorBoundary>}
 
         {page==="Personal"&&<div style={{maxWidth:640}}>
           <div className="card-rim" style={card()}>
@@ -4273,222 +1771,19 @@ function App(){
             {["urgent","normal"].map(function(pri){const tasks=data.personal.tasks.filter(function(t){return t.priority===pri;}).sort(function(a,b){return new Date(a.due||"9999")-new Date(b.due||"9999");});if(tasks.length===0)return null;return(<div key={pri} style={{marginBottom:14}}><div style={{fontSize:9,fontWeight:700,color:pri==="urgent"?T.danger:T.text3,marginBottom:8,textTransform:"uppercase",letterSpacing:0.5}}>{pri}</div>{tasks.map(function(t){const urg=taskUrg(t);const col=TUC[urg];return(<div key={t.id} style={{display:"flex",alignItems:"flex-start",gap:9,marginBottom:8,padding:"11px 13px",borderRadius:12,background:"rgba(225,234,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",boxShadow:"inset 10px 0 9px -8px "+col}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:10,color:col,marginTop:1}}>{t.cat} · {taskLabel(t)}</div></div><button onClick={function(){setEditTaskId(t.id);setEditTaskForm({name:t.name,cat:t.cat,priority:t.priority,due:t.due});}} style={{...btn,fontSize:10,padding:"2px 7px"}}>Edit</button></div>);})}</div>);})}
           </div>
           {(data.personal.archived||[]).length>0&&<div className="card-rim" style={card()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={{fontSize:12,fontWeight:500,color:T.text3}}>Archived ({(data.personal.archived||[]).length})</div><button style={btn} onClick={function(){setShowArch(function(a){return !a;});}}>{showArch?"Hide":"Show"}</button></div>{showArch&&(data.personal.archived||[]).slice().reverse().map(function(t){return(<div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"6px 0",borderBottom:"0.5px solid "+T.border}}><div><span style={{color:T.text3,textDecoration:"line-through"}}>{t.name}</span><span style={{fontSize:10,color:T.text3,marginLeft:8}}>{fmtDate(t.archivedAt)}</span></div><button onClick={function(){restoreTask(t.id);}} style={{...btn,fontSize:10,padding:"2px 8px",color:T.accent,borderColor:T.accent+"50"}}>Restore</button></div>);})}</div>}
-          <div className="card-rim" style={card()}><div style={sT}>Knowledge base</div><div style={{fontSize:11,color:T.text2,marginBottom:10}}>Notes here feed your daily check-in context.</div>{(data.docs||[]).map(function(d){return(<div key={d.id} style={{marginBottom:8,padding:"8px 10px",background:T.bg3,borderRadius:6,display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}><div><div style={{fontSize:12,fontWeight:500,color:T.text}}>{d.title}</div><div style={{fontSize:10,color:T.text3,marginTop:2}}>{d.content.slice(0,80)}...</div><div style={{marginTop:4,display:"flex",gap:4}}>{(d.tags||[]).map(function(tag){return<span key={tag} style={{fontSize:9,padding:"1px 6px",borderRadius:99,background:T.accentBg,color:T.accent}}>{tag}</span>;})}</div></div><button onClick={function(){trk("kb.doc_delete");setData(function(p){return{...p,docs:(p.docs||[]).filter(function(x){return x.id!==d.id;})};});}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:16,marginLeft:8}}>×</button></div>);})}<div style={{marginTop:12,display:"flex",flexDirection:"column",gap:6}}><input style={inp} placeholder="Title" value={docIn.title} onChange={function(ev){setDocIn(function(p){return{...p,title:ev.target.value};});}}/><input style={inp} placeholder="Tags (comma separated)" value={docIn.tags} onChange={function(ev){setDocIn(function(p){return{...p,tags:ev.target.value};});}}/><textarea style={{...inp,resize:"vertical"}} rows={3} placeholder="Content..." value={docIn.content} onChange={function(ev){setDocIn(function(p){return{...p,content:ev.target.value};});}}/><button style={btnP} onClick={function(){if(!docIn.title||!docIn.content)return;trk("kb.doc_add");setData(function(p){return{...p,docs:(p.docs||[]).concat([{id:"doc"+Date.now(),title:docIn.title,tags:docIn.tags.split(",").map(function(t){return t.trim();}),content:docIn.content}])};});setDocIn({title:"",tags:"",content:""});}}>Add document</button></div></div>
         </div>}
 
-        {page==="Finance"&&<div style={{maxWidth:mob?undefined:900}}><ErrorBoundary name="Finance"><FinanceSection mob={mob} data={data.finance||{}} onUpdate={updateFinance} gcalEvents={visibleGcalEvents} work={data.work||{}}/></ErrorBoundary></div>}
-        {page==="Invest"&&<div style={{maxWidth:mob?undefined:900}}><ErrorBoundary name="Invest"><InvestSection mob={mob} data={data.invest||{}} onUpdate={updateInvest}/></ErrorBoundary></div>}
-        {page==="Projects"&&<div style={{maxWidth:mob?undefined:760}}><ErrorBoundary name="Projects"><ProjectsSection mob={mob} data={data.projects||[]} onUpdate={updateProjects} onAddShopping={addToShopping}/></ErrorBoundary></div>}
+        {page==="Finance"&&<div style={{maxWidth:mob?undefined:900}}><ErrorBoundary name="Finance"><FinanceSection mob={mob} data={data.finance||{}} onUpdate={updateFinance}/></ErrorBoundary></div>}
         {page==="Shopping"&&<div style={{maxWidth:mob?undefined:640}}><ErrorBoundary name="Shopping"><ShoppingSection mob={mob} data={data.shopping||[]} onUpdate={updateShopping}/></ErrorBoundary></div>}
 
-        {page==="Journal"&&<div style={{display:"flex",gap:6,marginBottom:14}}>
-          {[{key:"captures",label:"Captures",icon:"bolt"},{key:"reflection",label:"Reflection",icon:"target"}].map(function(t){const active=journalTab===t.key;return(<button key={t.key} onClick={function(){setJournalTab(t.key);}} style={{padding:"6px 14px",borderRadius:99,fontSize:12,cursor:"pointer",border:active?"1px solid "+T.accent:"0.5px solid "+T.border,background:active?T.accentBg:"transparent",color:active?T.accent:T.text2,fontWeight:active?600:400,display:"flex",alignItems:"center",gap:6}}><span style={{display:"flex"}}><UIcon name={t.icon} size={13}/></span>{t.label}</button>);})}
-        </div>}
-
-        {page==="Journal"&&journalTab==="reflection"&&<div style={{maxWidth:600}}>
-          <div className="card-rim" style={card()}>
-            <div style={sT}>Weekly Reflection</div>
-            {reflStep===0&&<div>
-              <div style={{fontSize:12,color:T.text2,marginBottom:14,lineHeight:1.6}}>5 focused questions. ~5 minutes. Honest answers only.{data.reflections.length>0&&<span style={{marginLeft:8,color:T.text3}}>Last: {new Date(data.reflections[data.reflections.length-1].date).toLocaleDateString("en-AU")}</span>}</div>
-              <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:14}}>{REFL_LABELS.map(function(l,i){return<div key={i} style={{fontSize:10,padding:"3px 10px",borderRadius:99,background:T.accentBg,border:"0.5px solid rgba(91,140,255,0.25)",color:T.accent}}>{l}</div>;})}</div>
-              <button style={btnP} onClick={function(){trk("reflection.start");setReflStep(1);setReflAns([]);setReflAnalysis(null);}}>Start this week's reflection →</button>
-              {data.reflections.length>0&&<div style={{marginTop:20}}>
-                <div style={{fontSize:10,fontWeight:700,color:T.text3,textTransform:"uppercase",letterSpacing:0.5,marginBottom:10}}>Previous Reflections</div>
-                {data.reflections.slice().reverse().map(function(r,i){
-                  const a=r.analysis;const sc=a?a.sentimentScore:null;
-                  const isExp=expandedRefl===i;
-                  const sentCol=sc>=0.1?T.success:sc<=-0.1?T.danger:T.warn;
-                  const sentLabel=sc>=0.1?"↑ Positive":sc<=-0.1?"↓ Stressed":"→ Neutral";
-                  return<div key={i} style={{marginBottom:8,borderRadius:10,border:"0.5px solid "+(isExp?T.accent:T.border),overflow:"hidden"}}>
-                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 12px",background:isExp?T.accentBg:T.bg3,cursor:"pointer"}} onClick={function(){if(!isExp)trk("reflection.expand_past");setExpandedRefl(isExp?null:i);}}>
-                      <div style={{display:"flex",alignItems:"center",gap:10}}>
-                        <div style={{fontSize:11,fontWeight:600,color:T.text}}>{new Date(r.date).toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})}</div>
-                        {a&&<div style={{fontSize:10,color:T.accent}}>{a.dominantPattern}</div>}
-                      </div>
-                      <div style={{display:"flex",alignItems:"center",gap:8}}>
-                        {sc!==null&&<div style={{fontSize:10,fontWeight:700,color:sentCol}}>{sentLabel}</div>}
-                        <span style={{fontSize:11,color:T.text3}}>{isExp?"▲":"▼"}</span>
-                      </div>
-                    </div>
-                    {isExp&&<div style={{padding:"14px 14px",background:"rgba(14,16,40,0.6)"}}>
-                      {a&&<div>
-                        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
-                          <div style={{padding:"8px 10px",borderRadius:8,background:a.sentBg||T.bg3,border:"0.5px solid "+(a.sentBorder||T.border)}}>
-                            <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:3}}>Emotional State</div>
-                            <div style={{fontSize:11,color:a.sentColor||T.text,fontWeight:600,lineHeight:1.4}}>{a.emotionalState}</div>
-                          </div>
-                          <div style={{padding:"8px 10px",borderRadius:8,background:T.accentBg,border:"0.5px solid rgba(91,140,255,0.18)"}}>
-                            <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:3}}>Dominant Pattern</div>
-                            <div style={{fontSize:11,color:T.accent,fontWeight:600,lineHeight:1.4}}>{a.dominantPattern}</div>
-                          </div>
-                        </div>
-                        {a.rootIssue&&<div style={{padding:"8px 10px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:8}}>
-                          <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:3}}>Root Issue</div>
-                          <div style={{fontSize:11,color:T.text,lineHeight:1.5}}>{a.rootIssue}</div>
-                        </div>}
-                        {a.insight&&<div style={{padding:"10px 12px",borderRadius:8,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.18)",marginBottom:8}}>
-                          <div style={{fontSize:9,color:T.accent,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:4}}>Analysis</div>
-                          <div style={{fontSize:11,color:T.text2,lineHeight:1.8}}>{a.insight}</div>
-                        </div>}
-                        {a.recommendation&&<div style={{padding:"10px 12px",borderRadius:8,background:"rgba(105,240,174,0.06)",border:"0.5px solid rgba(105,240,174,0.2)",marginBottom:8}}>
-                          <div style={{fontSize:9,color:T.success,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:4,display:"flex",alignItems:"center",gap:5}}><UIcon name="bulb" size={11}/>Recommendation</div>
-                          <div style={{fontSize:11,color:T.text2,lineHeight:1.8}}>{a.recommendation}</div>
-                        </div>}
-                      </div>}
-                      {r.answers&&r.answers.length>0&&<div style={{marginTop:10,paddingTop:10,borderTop:"0.5px solid "+T.border}}>
-                        <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:8}}>Your Answers</div>
-                        {r.answers.map(function(qa,qi){return<div key={qi} style={{marginBottom:8}}>
-                          <div style={{fontSize:10,color:T.accent,fontWeight:600,marginBottom:2}}>{qa.area||("Q"+(qi+1))}</div>
-                          <div style={{fontSize:11,color:T.text2,lineHeight:1.6,padding:"6px 10px",background:T.bg3,borderRadius:6}}>{qa.answer||qa.a}</div>
-                        </div>;})}
-                      </div>}
-                    </div>}
-                  </div>;
-                })}
-              </div>}
-            </div>}
-            {reflStep>0&&reflStep<=REFL_QS.length&&<div>
-              <div style={{display:"flex",gap:3,marginBottom:14}}>{REFL_QS.map(function(_,i){return<div key={i} style={{flex:1,height:3,borderRadius:2,background:i<reflStep?T.accent:"rgba(255,255,255,0.08)",transition:"background 0.3s"}}/>;})}</div>
-              <div style={{fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:1,color:T.accent,background:T.accentBg,padding:"3px 10px",borderRadius:99,display:"inline-block",marginBottom:10}}>{REFL_LABELS[reflStep-1]} · {reflStep} of {REFL_QS.length}</div>
-              <div style={{fontSize:14,fontWeight:500,marginBottom:16,lineHeight:1.6,color:T.text}}>{REFL_QS[reflStep-1]}</div>
-              {reflAns.length>0&&<div style={{marginBottom:12}}>{reflAns.map(function(qa,i){return<div key={i} style={{marginBottom:4,fontSize:11,color:T.text3,padding:"5px 8px",background:T.bg3,borderRadius:6}}><span style={{color:T.text2,fontWeight:500}}>{REFL_LABELS[i]}: </span>{qa.a.slice(0,60)}{qa.a.length>60?"...":""}</div>;})}</div>}
-              <textarea value={reflIn} onChange={function(ev){setReflIn(ev.target.value);}} rows={5} style={{...inp,resize:"vertical",marginBottom:12,fontSize:13,lineHeight:1.6}} placeholder="Be honest — this is only visible to you..."/>
-              <div style={{display:"flex",gap:8}}>
-                {reflStep>1&&<button style={btn} onClick={function(){const prev=reflAns[reflStep-2]?reflAns[reflStep-2].a:"";setReflAns(reflAns.slice(0,reflStep-2));setReflIn(prev);setReflStep(reflStep-1);}}>← Back</button>}
-                <button style={btnP} onClick={submitRefl}>{reflStep<REFL_QS.length?"Next →":"Finish & Analyse"}</button>
-              </div>
-            </div>}
-            {reflStep>REFL_QS.length&&<div>
-              {reflAnalysisLoading&&<div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:12,padding:"30px 0",color:T.text2}}><div style={{width:28,height:28,borderRadius:"50%",border:"2px solid "+T.accent,borderTopColor:"transparent",animation:"spin 0.9s linear infinite"}}/><div style={{fontSize:12}}>AI is analysing your reflection...</div></div>}
-              {reflAnalysis&&!reflAnalysisLoading&&<div>
-                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14,padding:"10px 12px",borderRadius:10,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.2)"}}>
-                  <span style={{display:"flex",color:T.accent}}><UIcon name="chart" size={20}/></span>
-                  <div><div style={{fontSize:13,fontWeight:700,color:T.text}}>Weekly Psychological Insight</div><div style={{fontSize:10,color:T.text3}}>Based on your answers and reflection history</div></div>
-                </div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
-                  <div style={{padding:"10px 12px",borderRadius:10,background:reflAnalysis.sentBg,border:"0.5px solid "+reflAnalysis.sentBorder}}>
-                    <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:4}}>Emotional State</div>
-                    <div style={{fontSize:11,color:reflAnalysis.sentColor,fontWeight:600,lineHeight:1.4}}>{reflAnalysis.emotionalState}</div>
-                  </div>
-                  <div style={{padding:"10px 12px",borderRadius:10,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.18)"}}>
-                    <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:4}}>Dominant Pattern</div>
-                    <div style={{fontSize:11,color:T.accent,fontWeight:600,lineHeight:1.4}}>{reflAnalysis.dominantPattern}</div>
-                  </div>
-                </div>
-                <div style={{padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:10}}>
-                  <div style={{fontSize:9,color:T.text3,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:4}}>Root Issue Identified</div>
-                  <div style={{fontSize:12,color:T.text,lineHeight:1.5}}>{reflAnalysis.rootIssue}</div>
-                </div>
-                <div style={{padding:"12px 14px",borderRadius:10,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.18)",marginBottom:10}}>
-                  <div style={{fontSize:10,fontWeight:700,color:T.accent,textTransform:"uppercase",letterSpacing:0.5,marginBottom:8}}>Psychological Analysis</div>
-                  <div style={{fontSize:12,color:T.text2,lineHeight:1.8}}>{reflAnalysis.insight}</div>
-                </div>
-                <div style={{padding:"12px 14px",borderRadius:10,background:"rgba(105,240,174,0.06)",border:"0.5px solid rgba(105,240,174,0.2)",marginBottom:10}}>
-                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{display:"flex",color:T.success}}><UIcon name="bulb" size={14}/></span><div style={{fontSize:10,fontWeight:700,color:T.success,textTransform:"uppercase",letterSpacing:0.5}}>Recommendation</div></div>
-                  <div style={{fontSize:12,color:T.text2,lineHeight:1.8}}>{reflAnalysis.recommendation}</div>
-                </div>
-                <div style={{padding:"12px 14px",borderRadius:10,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:16}}>
-                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{display:"flex",color:T.text2}}><UIcon name="trend" size={14}/></span><div style={{fontSize:10,fontWeight:700,color:T.text2,textTransform:"uppercase",letterSpacing:0.5}}>Pattern History</div></div>
-                  <div style={{fontSize:12,color:T.text2,lineHeight:1.7}}>{reflAnalysis.patternHistory}</div>
-                </div>
-                <button style={btn} onClick={function(){setReflStep(0);setReflAnalysis(null);}}>Done</button>
-              </div>}
-              {!reflAnalysis&&!reflAnalysisLoading&&<div><div style={{fontSize:12,color:T.success,marginBottom:10}}>✓ Reflection saved</div><button style={btn} onClick={function(){setReflStep(0);}}>Done</button></div>}
-            </div>}
-          </div>
-        </div>}
-
-        {page==="Journal"&&journalTab==="captures"&&<div>
-          <div className="card-rim" style={card()}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-              <div style={sT}>Captures</div>
-              <button style={{...btnP,fontSize:11,padding:"5px 12px"}} onClick={function(){trk("capture.refresh");if(window._currentUser&&window._db){setCapturesLoading(true);_db.collection('users').doc(window._currentUser.uid).collection('captures').get().then(function(snap){var items=[];snap.forEach(function(doc){items.push({id:doc.id,...doc.data()});});items.sort(function(a,b){var ta=a.date&&a.date.toDate?a.date.toDate().getTime():0;var tb=b.date&&b.date.toDate?b.date.toDate().getTime():0;return tb-ta;});setCapturesData(items);setCapturesLoading(false);}).catch(function(){setCapturesLoading(false);});}}}>Refresh</button>
-            </div>
-            <input value={capturesSearch} onBlur={function(){if(capturesSearch.trim())trk("capture.search");}} onChange={function(ev){setCapturesSearch(ev.target.value);}} placeholder="Search captures..." style={{...inp,padding:"9px 12px",marginBottom:12,width:"100%"}}/>
-            <div style={{display:"flex",gap:6,marginBottom:14}}>
-              {["all","learning","thought","reflection"].map(function(f){return(
-                <button key={f} onClick={function(){trk("capture.filter");setCapturesFilter(f);}} style={{padding:"4px 12px",borderRadius:99,fontSize:11,cursor:"pointer",border:capturesFilter===f?"1px solid "+T.accent:"0.5px solid "+T.border,background:capturesFilter===f?T.accentBg:"transparent",color:capturesFilter===f?T.accent:T.text2,fontWeight:capturesFilter===f?600:400}}>
-                  {f==="all"?"All":f.charAt(0).toUpperCase()+f.slice(1)+"s"}
-                </button>
-              );})}
-            </div>
-            {capturesLoading&&<div style={{fontSize:12,color:T.text3,padding:"20px 0",textAlign:"center"}}>Loading...</div>}
-            {!capturesLoading&&capturesData.length===0&&<div style={{fontSize:12,color:T.text3,padding:"20px 0",textAlign:"center"}}>No captures yet — hit Capture to add your first one.</div>}
-            {!capturesLoading&&(function(){
-              var filtered=capturesData.filter(function(c){
-                if(capturesFilter!=="all"&&c.type!==capturesFilter)return false;
-                if(capturesSearch.trim()){var q=capturesSearch.toLowerCase();return(c.title||"").toLowerCase().includes(q)||(c.content||"").toLowerCase().includes(q)||(c.rawInput||"").toLowerCase().includes(q)||(c.tags||[]).some(function(t){return t.toLowerCase().includes(q);});}
-                return true;
-              });
-              if(filtered.length===0)return<div style={{fontSize:12,color:T.text3,padding:"16px 0",textAlign:"center"}}>No results.</div>;
-              return filtered.map(function(c){
-                var isExp=expandedCapture===c.id;
-                var ts=c.date&&c.date.toDate?c.date.toDate():null;
-                var dateLabel=ts?ts.toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"})+" · "+ts.toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"}):"";
-                var typeColor=c.type==="learning"?T.accent:c.type==="reflection"?T.warn:T.text3;
-                var typeBg=c.type==="learning"?T.accentBg:c.type==="reflection"?"rgba(255,209,102,0.12)":T.bg3;
-                return(
-                  <div key={c.id} style={{marginBottom:10,padding:"12px 14px",borderRadius:10,background:T.bg2,border:"0.5px solid "+(isExp?T.accent:T.border),cursor:"pointer",transition:"border 0.15s"}} onClick={function(){if(!isExp)trk("capture.expand");setExpandedCapture(isExp?null:c.id);}}>
-                    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:isExp?10:4}}>
-                      <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99,background:typeBg,color:typeColor}}>{c.type||"thought"}</span>
-                      {c.subject&&<span style={{fontSize:10,color:T.text3}}>{c.subject}</span>}
-                      <span style={{fontSize:10,color:T.text3,marginLeft:"auto"}}>{dateLabel}</span>
-                      <span style={{fontSize:12,color:T.text3}}>{isExp?"▲":"▼"}</span>
-                    </div>
-                    <div style={{fontSize:12,fontWeight:isExp?700:500,color:T.text,marginBottom:isExp?8:0}}>{c.title||c.rawInput||""}</div>
-                    {isExp&&<div>
-                      <div style={{fontSize:12,color:T.text2,lineHeight:1.8,marginBottom:c.formula?10:0}}>{renderMd(c.content)}</div>
-                      {c.formula&&<div style={{padding:"8px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,fontSize:11,color:T.accent,fontFamily:"monospace",marginBottom:8}}>{c.formula}</div>}
-                      {c.example&&<div style={{padding:"8px 12px",borderRadius:8,background:"rgba(105,240,174,0.06)",border:"0.5px solid rgba(105,240,174,0.2)",fontSize:11,color:T.text2,lineHeight:1.6,marginBottom:8}}><span style={{fontWeight:600,color:T.success}}>Example: </span>{c.example}</div>}
-                      {c.tags&&c.tags.length>0&&<div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:6}}>{c.tags.map(function(tag){return<span key={tag} style={{fontSize:10,padding:"2px 8px",borderRadius:99,background:T.bg3,color:T.text3}}>#{tag}</span>;})}</div>}
-                      <div style={{display:"flex",justifyContent:"flex-end",marginTop:12,paddingTop:10,borderTop:"0.5px solid "+T.border}}>
-                        <button onClick={function(ev){openEditCapture(c,ev);}} style={{...btn,padding:"5px 14px",borderRadius:8,display:"inline-flex",alignItems:"center",gap:5}}><UIcon name="pencil" size={11}/>Edit</button>
-                      </div>
-                    </div>}
-                  </div>
-                );
-              });
-            })()}
-          </div>
-        </div>}
       </div>
 
       {modal&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:200,padding:mob?"0":"16px"}} onClick={function(){setModal(null);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":modal==="edit_rotation"?"480px":"340px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1)"}} onClick={function(ev){ev.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"340px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1)"}} onClick={function(ev){ev.stopPropagation();}}>
           {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
-          <div style={{fontSize:15,fontWeight:600,marginBottom:16,color:T.text}}>{modal==="add_subject"&&"Add subject"}{modal==="add_exercise"&&"Add exercise"}{modal==="log_weight"&&"Log weight — "+(mForm.exName||"")}{modal==="add_task"&&"Add task"}{modal==="edit_rotation"&&"Edit rotation template"}</div>
-          {modal==="add_exercise"&&(function(){
-            var names=[];var seen={};
-            (data.gym.exercises||[]).forEach(function(ex){var n=(ex.name||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});
-            (data.gym.rotation||[]).forEach(function(r){(r.exercises||[]).forEach(function(ex){var n=(ex.exercise||"").trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=true;names.push(n);}});});
-            names.sort(function(a,b){return a.localeCompare(b);});
-            if(names.length===0)return null;
-            return(<div style={{marginBottom:12}}>
-              <div style={{fontSize:11,color:T.text2,marginBottom:6}}>Pick from history</div>
-              <div style={{display:"flex",gap:5,flexWrap:"wrap",maxHeight:140,overflowY:"auto",paddingRight:4}}>
-                {names.map(function(n){var active=(mForm.name||"").toLowerCase()===n.toLowerCase();return(<button key={n} type="button" onClick={function(){trk("gym.exercise_picker");setMForm(function(f){return{...f,name:n};});}} style={{padding:"4px 10px",borderRadius:99,border:active?"1px solid "+T.accent:"0.5px solid "+T.border,background:active?T.accentBg:"transparent",color:active?T.accent:T.text2,fontSize:11,cursor:"pointer",fontWeight:active?600:400,whiteSpace:"nowrap"}}>{n}</button>);})}
-              </div>
-            </div>);
-          })()}
-          {(modal==="add_subject"||modal==="add_exercise"||modal==="add_task")&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>{modal==="add_exercise"?"Or type a new one":"Name"}</div><input style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.name||""} onChange={function(ev){setMForm(function(f){return{...f,name:ev.target.value};});}} placeholder="Enter name..."/></div>}
-          {modal==="log_weight"&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Weight (kg)</div><input type="number" step="0.5" style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.weight||""} onChange={function(ev){setMForm(function(f){return{...f,weight:ev.target.value};});}} placeholder="e.g. 85"/></div>}
+          <div style={{fontSize:15,fontWeight:600,marginBottom:16,color:T.text}}>{modal==="add_subject"&&"Add subject"}{modal==="add_task"&&"Add task"}</div>
+          {(modal==="add_subject"||modal==="add_task")&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Name</div><input style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.name||""} onChange={function(ev){setMForm(function(f){return{...f,name:ev.target.value};});}} placeholder="Enter name..."/></div>}
           {modal==="add_task"&&<div><div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Category</div><select style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.cat||"Errands"} onChange={function(ev){setMForm(function(f){return{...f,cat:ev.target.value};});}}>{TASK_CATS.map(function(c){return<option key={c}>{c}</option>;})}</select></div><div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Priority</div><select style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.priority||"normal"} onChange={function(ev){setMForm(function(f){return{...f,priority:ev.target.value};});}}><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div><div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Due date</div><div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:8}}>{[["Today",0],["3 days",3],["7 days",7],["14 days",14]].map(function(item){const label=item[0];const n=item[1];const val=futureDateStr(n);const active=mForm.due===val;return(<button key={label} type="button" onClick={function(){setMForm(function(f){return{...f,due:val};});}} style={{padding:"5px 10px",borderRadius:99,border:active?"1px solid "+T.accent:"0.5px solid "+T.border,background:active?T.accentBg:"transparent",color:active?T.accent:T.text2,fontSize:11,cursor:"pointer",fontWeight:active?600:400}}>{label}</button>);})}</div><input type="date" style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.due||""} onChange={function(ev){setMForm(function(f){return{...f,due:ev.target.value};});}}/></div></div>}
-          {modal==="edit_rotation"&&<div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
-              <div><div style={{fontSize:11,color:T.text2,marginBottom:4}}>Session name</div><input style={{...inp,padding:"8px 10px",fontSize:13}} value={mForm.rName||""} onChange={function(ev){setMForm(function(f){return{...f,rName:ev.target.value};});}}/></div>
-              <div><div style={{fontSize:11,color:T.text2,marginBottom:4}}>Focus muscles</div><input style={{...inp,padding:"8px 10px",fontSize:13}} placeholder="e.g. Chest, Triceps" value={mForm.rFocus||""} onChange={function(ev){setMForm(function(f){return{...f,rFocus:ev.target.value};});}}/></div>
-            </div>
-            <div style={{fontSize:11,color:T.text2,marginBottom:6}}>Exercise template <span style={{color:T.text3,fontWeight:400}}>(saved as defaults for this rotation)</span></div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 46px 46px 56px 28px",gap:5,marginBottom:4}}>{["Exercise","Sets","Reps","kg",""].map(function(h,i){return<div key={i} style={{fontSize:9,color:T.text3}}>{h}</div>;})}</div>
-            {(mForm.exercises||[]).map(function(ex,i){return(<div key={ex.id||i} style={{display:"grid",gridTemplateColumns:"1fr 46px 46px 56px 28px",gap:5,marginBottom:5}}>
-              <input style={{...inp,padding:"6px 8px",fontSize:12}} placeholder="Exercise" value={ex.exercise||""} onChange={function(ev){var v=ev.target.value;setMForm(function(f){var exs=f.exercises.map(function(e,j){return j===i?{...e,exercise:v}:e;});return{...f,exercises:exs};});}}/>
-              <input style={{...inp,padding:"6px 4px",fontSize:12}} type="number" placeholder="4" value={ex.sets||""} onChange={function(ev){var v=ev.target.value;setMForm(function(f){var exs=f.exercises.map(function(e,j){return j===i?{...e,sets:v}:e;});return{...f,exercises:exs};});}}/>
-              <input style={{...inp,padding:"6px 4px",fontSize:12}} type="number" placeholder="8" value={ex.reps||""} onChange={function(ev){var v=ev.target.value;setMForm(function(f){var exs=f.exercises.map(function(e,j){return j===i?{...e,reps:v}:e;});return{...f,exercises:exs};});}}/>
-              <input style={{...inp,padding:"6px 4px",fontSize:12}} type="number" placeholder="80" value={ex.weight||""} onChange={function(ev){var v=ev.target.value;setMForm(function(f){var exs=f.exercises.map(function(e,j){return j===i?{...e,weight:v}:e;});return{...f,exercises:exs};});}}/>
-              <button style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:14,padding:0}} onClick={function(){setMForm(function(f){return{...f,exercises:f.exercises.filter(function(_,j){return j!==i;})};});}}>×</button>
-            </div>);})}
-            <button style={{...btn,marginTop:4,fontSize:11}} onClick={function(){setMForm(function(f){return{...f,exercises:(f.exercises||[]).concat([{id:Date.now(),exercise:"",sets:"",reps:"",weight:""}])};});}}>+ Exercise</button>
-          </div>}
           <div style={{display:"flex",gap:8,marginTop:16,flexDirection:mob?"column":"row",justifyContent:"flex-end"}}>
             {mob?<button style={{...btnP,padding:"13px",fontSize:14,width:"100%",borderRadius:10}} onClick={saveModal}>Save</button>:<button style={btnP} onClick={saveModal}>Save</button>}
             <button style={{...(mob?{...btn,padding:"11px",fontSize:13,width:"100%",borderRadius:10,textAlign:"center"}:btn)}} onClick={function(){setModal(null);}}>Cancel</button>
@@ -4530,7 +1825,7 @@ function App(){
             <button style={{...btn,fontSize:10,color:"#4285F4",border:"0.5px solid #4285F440"}} onClick={function(){if(window.GCalSync)window.GCalSync.connect();}}>+ Add account</button>
           </div>
           <div style={{fontSize:11,color:T.text3,marginBottom:8,display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>Tap a calendar to toggle. <span style={{display:"inline-flex"}}><UIcon name="eye" size={12}/></span> to hide from all views.</div>
-          <div style={{fontSize:9,color:T.text3,marginBottom:12,padding:"5px 8px",borderRadius:6,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.15)"}}>Duplicate events (same title, date, time) are merged automatically. Events from jaydenpineda30@gmail.com are preferred when duplicates are detected.</div>
+          <div style={{fontSize:9,color:T.text3,marginBottom:12,padding:"5px 8px",borderRadius:6,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.15)"}}>Duplicate events (same title, date, time) are merged automatically.</div>
           {gcalCalendars.length===0?<div style={{fontSize:12,color:T.text2,marginBottom:16}}>No calendars found. Connect a Google account above.</div>:(function(){
             var byAccount={};
             gcalCalendars.forEach(function(cal){var e=cal._email||"Google";(byAccount[e]=byAccount[e]||[]).push(cal);});
@@ -4619,7 +1914,12 @@ function App(){
           </div>
           <div style={{fontSize:11,color:T.text3,marginBottom:16,lineHeight:1.5}}>Paste your unit outline or assessment schedule below. Gemini AI will extract all assessment due dates and add them to your hub.</div>
 
-          {!geminiKey.trim()&&<div style={{marginBottom:14,padding:"9px 12px",borderRadius:8,background:"rgba(255,209,102,0.08)",border:"0.5px solid rgba(255,209,102,0.25)",fontSize:11,color:T.warn,display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}><UIcon name="warn" size={12}/>No Gemini API key set — add it in <button onClick={function(){setShowSyllabusImport(false);setShowMonitor(true);}} style={{background:"none",border:"none",color:T.accent,cursor:"pointer",fontSize:11,padding:0,fontWeight:600}}>Logs → Settings</button></div>}
+          {!geminiKey.trim()&&<div style={{marginBottom:14}}>
+            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Gemini API key <span style={{color:T.text3,fontWeight:400}}>(free at aistudio.google.com — saved to this account)</span></div>
+            <input type="password" style={{...inp,padding:"9px 11px"}} placeholder="Paste your Gemini API key"
+              value={geminiKey}
+              onChange={function(ev){var k=ev.target.value;setGeminiKey(k);try{localStorage.setItem('__gemini_key__',k.trim());}catch(_){}}}/>
+          </div>}
 
           {/* Semester start */}
           <div style={{marginBottom:12}}>
@@ -4665,295 +1965,15 @@ function App(){
         </div>
       </div>}
 
-      {page==="Boardroom"&&(function(){
-        var b=data.boardroom||{};
-        var northStar=b.northStar||"";
-        var goals=(b.goals||[]).filter(function(g){return g.status==="active";});
-        var achieved=(b.goals||[]).filter(function(g){return g.status==="achieved";});
-        var keyMoments=(b.keyMoments||[]).slice().reverse();
-        function modeBadgeStyle(mode){
-          if(mode==="evening") return{background:"rgba(127,119,221,0.2)",color:"#b3acff"};
-          if(mode==="onboarding") return{background:"rgba(29,158,117,0.2)",color:"#6ed8b8"};
-          return{background:"rgba(186,117,23,0.2)",color:"#e8b970"};
-        }
-        function modeLabel(mode){return mode==="drift"?"Check-in":mode==="onboarding"?"Onboarding":mode==="evening"?"Evening":"Session";}
-        function modeIcon(mode){var nm=mode==="evening"?"moon":mode==="onboarding"?"flag":"clock";return <span style={{display:"flex",color:"#8fb0ff"}}><UIcon name={nm} size={14}/></span>;}
-        return(
-          <div style={{maxWidth:mob?undefined:860,padding:mob?"12px 12px 120px":"20px 20px 40px"}}>
-
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,gap:12}}>
-              <div style={{fontSize:22,fontWeight:800,letterSpacing:"-0.02em",color:"#eef3fb"}}>Boardroom</div>
-              <button onClick={brRedoConsultation} style={{...btnGlassP,padding:"7px 16px",flexShrink:0}}>New consultation</button>
-            </div>
-
-            {northStar&&<div className="card-rim" style={{...card({marginBottom:20}),padding:"18px 22px",borderLeft:"3px solid #5b8cff"}}>
-              <div style={{...eyebrow,marginBottom:8}}>North Star</div>
-              <div style={{fontSize:14,color:"rgba(255,255,255,0.85)",lineHeight:1.65,fontStyle:"italic"}}>{northStar}</div>
-            </div>}
-
-            <button onClick={brOpen} style={{...btnGlassP,width:"100%",padding:"13px 0",fontSize:14,fontWeight:700,borderRadius:14,marginBottom:20,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-              <NavGlyph name="Boardroom" size={15}/>Start Session
-            </button>
-
-            {brGoalProposals.length>0&&<div className="card-rim" style={{background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(91,140,255,0.28)",borderRadius:14,padding:"14px 18px",marginBottom:20,boxShadow:cardShadow}}>
-              <div style={{fontSize:11,fontWeight:600,color:"rgba(91,140,255,0.8)",marginBottom:10,textTransform:"uppercase",letterSpacing:"0.08em"}}>Goals surfaced from your last session</div>
-              {brGoalProposals.map(function(p,i){return(
-                <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 0",borderBottom:i<brGoalProposals.length-1?"0.5px solid rgba(255,255,255,0.06)":"none"}}>
-                  <div style={{display:"flex",alignItems:"center",gap:8}}>
-                    <span style={{fontSize:11,padding:"2px 8px",borderRadius:4,...getTagStyle(p.area)}}>{p.area}</span>
-                    <span style={{fontSize:13,color:"rgba(255,255,255,0.85)"}}>{p.title}</span>
-                  </div>
-                  <div style={{display:"flex",gap:6}}>
-                    <button onClick={function(){brAcceptGoal(p);}} style={{...btnGlassP,fontSize:11,padding:"4px 12px"}}>Add</button>
-                    <button onClick={function(){brSkipGoal(p);}} style={{...btnGlass,fontSize:11,padding:"4px 12px"}}>Skip</button>
-                  </div>
-                </div>
-              );})}
-            </div>}
-
-            {brTaskProposals.length>0&&<div className="card-rim" style={{background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(199,125,255,0.28)",borderRadius:14,padding:"14px 18px",marginBottom:20,boxShadow:cardShadow}}>
-              <div style={{fontSize:11,fontWeight:600,color:"rgba(199,125,255,0.85)",marginBottom:10,textTransform:"uppercase",letterSpacing:"0.08em"}}>To-dos from your last session</div>
-              {brTaskProposals.map(function(t,i){return(
-                <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"8px 0",borderBottom:i<brTaskProposals.length-1?"0.5px solid rgba(255,255,255,0.06)":"none"}}>
-                  <span style={{fontSize:13,color:"rgba(255,255,255,0.85)",lineHeight:1.45}}>{t}</span>
-                  <div style={{display:"flex",gap:6,flexShrink:0}}>
-                    <button onClick={function(){brAcceptTask(t);}} style={{...btnGlassP,fontSize:11,padding:"4px 12px"}}>Add task</button>
-                    <button onClick={function(){brSkipTask(t);}} style={{...btnGlass,fontSize:11,padding:"4px 12px"}}>Skip</button>
-                  </div>
-                </div>
-              );})}
-            </div>}
-
-            <div style={{marginBottom:24}}>
-              <div style={{...sectLabel,marginBottom:12}}>Active Goals</div>
-              {goals.length===0&&brGoalProposals.length===0&&<div style={{fontSize:13,color:"rgba(255,255,255,0.3)",padding:"20px 0"}}>Open a session to surface your first goal.</div>}
-              <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(auto-fill,minmax(180px,1fr))",gap:10}}>
-                {goals.map(function(g){return(
-                  <div key={g.id} className="card-rim" style={{...glassMini,padding:"12px 14px"}}>
-                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
-                      <span style={{fontSize:10,padding:"2px 7px",borderRadius:4,...getTagStyle(g.area)}}>{g.area}</span>
-                      <button onClick={function(){brMarkGoalAchieved(g.id);}} style={{...btnGlass,fontSize:10,padding:"3px 9px"}}>Done ✓</button>
-                    </div>
-                    <div style={{fontSize:13,fontWeight:500,color:"rgba(255,255,255,0.85)",lineHeight:1.4}}>{g.title}</div>
-                  </div>
-                );})}
-              </div>
-            </div>
-
-            {achieved.length>0&&<div style={{marginBottom:24}}>
-              <details>
-                <summary style={{fontSize:10,fontWeight:600,color:"rgba(255,255,255,0.3)",letterSpacing:"0.1em",textTransform:"uppercase",cursor:"pointer",marginBottom:8}}>Achieved ({achieved.length})</summary>
-                <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"repeat(auto-fill,minmax(180px,1fr))",gap:8,marginTop:8}}>
-                  {achieved.map(function(g){return(
-                    <div key={g.id} style={{background:"rgba(10,12,32,0.4)",border:"0.5px solid rgba(255,255,255,0.07)",borderRadius:10,padding:"10px 12px",opacity:0.6}}>
-                      <span style={{fontSize:10,padding:"2px 7px",borderRadius:4,...getTagStyle(g.area)}}>{g.area}</span>
-                      <div style={{fontSize:12,color:"rgba(255,255,255,0.6)",marginTop:6,textDecoration:"line-through"}}>{g.title}</div>
-                    </div>
-                  );})}
-                </div>
-              </details>
-            </div>}
-
-            <div>
-              <div style={{...sectLabel,marginBottom:16}}>Session Log</div>
-              {keyMoments.length===0&&<div style={{fontSize:13,color:"rgba(255,255,255,0.3)"}}>No sessions recorded yet.</div>}
-              <div className="br-tl-wrap">
-                {keyMoments.filter(function(m){return m.mode!=="amalgamated";}).map(function(m,i){return(
-                  <div key={i} className="br-tl-item">
-                    <div style={{width:30,height:30,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,background:"rgba(10,12,32,0.9)",border:"2px solid rgba(91,140,255,0.35)",zIndex:1,position:"relative"}}>{modeIcon(m.mode)}</div>
-                    <div className="card-rim" style={{...glassMini,flex:1,padding:"12px 14px",marginBottom:0}}>
-                      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
-                        <span style={{fontSize:13,fontWeight:500,color:"rgba(255,255,255,0.85)"}}>{m.date}</span>
-                        <span style={{fontSize:10,padding:"2px 7px",borderRadius:4,...modeBadgeStyle(m.mode)}}>{modeLabel(m.mode)}</span>
-                      </div>
-                      <div style={{fontSize:12,color:"rgba(255,255,255,0.5)",lineHeight:1.55,borderLeft:"2px solid rgba(91,140,255,0.3)",paddingLeft:10,marginBottom:m.commitments&&m.commitments.length?10:0}}>
-                        <div style={{fontSize:10,fontWeight:500,color:"rgba(91,140,255,0.5)",textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:3}}>Alex & Chris concluded</div>
-                        {m.summary}
-                      </div>
-                      {m.commitments&&m.commitments.length>0&&<div>
-                        {m.commitments.map(function(c,ci){
-                          var isDone=typeof c==="object"?c.done:false;
-                          var text=typeof c==="string"?c:c.text;
-                          return(
-                            <label key={ci} style={{display:"flex",alignItems:"flex-start",gap:8,padding:"4px 0",cursor:typeof c==="object"?"pointer":"default"}}>
-                              <input type="checkbox" checked={isDone} readOnly={typeof c==="string"} onChange={typeof c==="object"?function(){brToggleCommitment((b.keyMoments||[]).length-1-i,ci);}:undefined} style={{marginTop:2,flexShrink:0,accentColor:"#5b8cff"}}/>
-                              <span style={{fontSize:12,color:isDone?"rgba(255,255,255,0.3)":"rgba(255,255,255,0.75)",textDecoration:isDone?"line-through":"none"}}>{text}</span>
-                            </label>
-                          );
-                        })}
-                      </div>}
-                      {m.transcript&&m.transcript.length>0&&<details style={{marginTop:10}}>
-                        <summary style={{fontSize:11,color:"rgba(91,140,255,0.6)",cursor:"pointer",userSelect:"none"}}>View full conversation ({m.transcript.length})</summary>
-                        <div style={{marginTop:8,display:"flex",flexDirection:"column",gap:6,maxHeight:320,overflowY:"auto",paddingRight:4}}>
-                          {m.transcript.map(function(t,ti){
-                            var isUser=t.role==="user";
-                            var who=isUser?"You":(t.persona||"Coach");
-                            return(
-                              <div key={ti} style={{fontSize:11,lineHeight:1.55}}>
-                                <span style={{fontWeight:700,color:isUser?"#5b8cff":(t.persona==="Alex"?"#5b9bff":"#9a8cff")}}>{who}: </span>
-                                <span style={{color:"rgba(255,255,255,0.6)",whiteSpace:"pre-wrap"}}>{t.text}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </details>}
-                    </div>
-                  </div>
-                );})}
-              </div>
-            </div>
-
-          </div>
-        );
-      })()}
 
       {/* ── Quick Task floating button ── */}
       <button onClick={function(){trk("task.quick_open");setMForm({priority:"normal",cat:"Errands"});setModal("add_task");}} style={{...whitePill,position:"fixed",bottom:mob?108:122,right:20,zIndex:150,padding:"7px 14px",fontSize:12,background:"linear-gradient(135deg,rgba(199,125,255,0.92),rgba(150,80,220,0.94))",border:"1px solid rgba(199,125,255,0.55)",color:"#fff",boxShadow:"0 4px 18px rgba(150,80,220,0.45),inset 0 1px 0 rgba(255,255,255,0.20)"}}>
         <span style={{display:"flex",fontSize:15,lineHeight:1,fontWeight:800}}>+</span>Task
       </button>
 
-      {/* ── Quick Capture floating button ── */}
-      <button onClick={function(){trk("capture.quick_open");setShowCapture(true);setCaptureResult(null);}} style={{...whitePill,position:"fixed",bottom:mob?70:80,right:20,zIndex:150,padding:"7px 14px",fontSize:12,background:"linear-gradient(135deg,rgba(91,140,255,0.92),rgba(50,85,204,0.94))",border:"1px solid rgba(91,140,255,0.55)",color:"#fff",boxShadow:"0 4px 18px rgba(50,90,200,0.45),inset 0 1px 0 rgba(255,255,255,0.20)"}}>
-        <span style={{display:"flex"}}><UIcon name="bolt" size={14}/></span>Capture
-      </button>
 
-      {/* ── Quick Capture panel ── */}
-      {showCapture&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.70)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:200,padding:mob?"0":"16px"}} onClick={function(){if(!captureLoading){setShowCapture(false);setCaptureResult(null);}}}>
-        <div className="card-rim" style={{background:"rgba(12,16,38,0.82)",backdropFilter:"blur(28px) saturate(1.5)",WebkitBackdropFilter:"blur(28px) saturate(1.5)",borderRadius:mob?"20px 20px 0 0":"20px",padding:mob?"24px 20px 32px":"28px 28px 24px",width:mob?"100%":"480px",maxWidth:"100%",border:"1px solid rgba(91,140,255,0.18)",boxShadow:"inset 0 0 0 0.5px rgba(120,160,255,0.08),0 24px 60px rgba(0,0,0,0.65),0 0 80px rgba(40,70,200,0.14)",animation:"panel-in 280ms cubic-bezier(0.23,1,0.32,1) both"}} onClick={function(e){e.stopPropagation();}}>
-          {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.18)",margin:"0 auto 20px"}}/>}
-          <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:20}}>
-            <div style={{width:28,height:28,borderRadius:8,background:"rgba(91,140,255,0.10)",border:"0.5px solid rgba(91,140,255,0.22)",display:"flex",alignItems:"center",justifyContent:"center",color:T.accent,flexShrink:0}}><UIcon name="bolt" size={14}/></div>
-            <div style={{fontSize:14,fontWeight:700,color:T.text,letterSpacing:"-0.01em"}}>Quick Capture</div>
-            <div style={{fontSize:10,color:T.text3,marginLeft:"auto",letterSpacing:"0.01em"}}>Ctrl+Enter · Esc</div>
-            <button style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:18,lineHeight:1,padding:"2px 6px",marginLeft:4}} onClick={function(){if(!captureLoading){setShowCapture(false);setCaptureResult(null);}}} title="Close">×</button>
-          </div>
 
-          {!captureResult&&<div>
-            <textarea
-              autoFocus
-              rows={4}
-              value={captureText}
-              onChange={function(ev){setCaptureText(ev.target.value);}}
-              onKeyDown={function(ev){if(ev.key==="Escape"){setShowCapture(false);setCaptureResult(null);}if(ev.key==="Enter"&&ev.ctrlKey){ev.preventDefault();submitCapture();}}}
-              onFocus={function(ev){ev.target.style.borderColor="rgba(91,140,255,0.50)";ev.target.style.boxShadow="0 0 0 3px rgba(91,140,255,0.10)";}}
-              onBlur={function(ev){ev.target.style.borderColor="rgba(91,140,255,0.18)";ev.target.style.boxShadow="none";}}
-              placeholder="What's on your mind, or something you just learned..."
-              style={{width:"100%",background:"rgba(255,255,255,0.04)",border:"1px solid rgba(91,140,255,0.18)",borderRadius:12,padding:"13px 15px",color:T.text,fontSize:13,lineHeight:1.7,resize:"none",fontFamily:"inherit",outline:"none",marginBottom:14,transition:"border-color 0.2s,box-shadow 0.2s",colorScheme:"dark"}}
-            />
-            <div style={{display:"flex",gap:8,justifyContent:"flex-end",alignItems:"center"}}>
-              <button style={{...btn,padding:"8px 16px",borderRadius:10}} onClick={function(){setShowCapture(false);setCaptureResult(null);}}>Cancel</button>
-              <button onClick={submitCapture} disabled={captureLoading||!captureText.trim()} style={{...btnP,padding:"9px 22px",borderRadius:10,display:"flex",alignItems:"center",gap:6,opacity:captureLoading||!captureText.trim()?0.45:1,cursor:captureLoading||!captureText.trim()?"default":"pointer"}}>
-                {captureLoading&&<span style={{display:"inline-block",width:10,height:10,borderRadius:"50%",border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",animation:"spin 0.8s linear infinite"}}/>}
-                {captureLoading?"Thinking...":"Save"}
-              </button>
-            </div>
-          </div>}
 
-          {captureResult&&<div>
-            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16,padding:"10px 14px",borderRadius:12,background:"rgba(105,240,174,0.06)",border:"0.5px solid rgba(105,240,174,0.22)"}}>
-              <div style={{width:8,height:8,borderRadius:"50%",background:"#69f0ae",boxShadow:"0 0 7px rgba(105,240,174,0.8)",flexShrink:0}}/>
-              <div style={{fontSize:12,fontWeight:600,color:T.success}}>Captured & saved</div>
-              <div style={{marginLeft:"auto",padding:"2px 8px",borderRadius:99,fontSize:10,fontWeight:600,letterSpacing:"0.04em",background:captureResult.type==="learning"?T.accentBg:captureResult.type==="reflection"?"rgba(255,209,102,0.12)":"rgba(255,255,255,0.07)",color:captureResult.type==="learning"?T.accent:captureResult.type==="reflection"?T.warn:T.text3,border:"0.5px solid "+(captureResult.type==="learning"?"rgba(91,140,255,0.28)":captureResult.type==="reflection"?"rgba(255,209,102,0.25)":"rgba(255,255,255,0.10)")}}>{captureResult.type}</div>
-            </div>
-            {captureResult.title&&<div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:8,letterSpacing:"-0.01em",lineHeight:1.3}}>{captureResult.title}</div>}
-            <div style={{fontSize:12,color:T.text2,lineHeight:1.75,marginBottom:captureResult.formula?12:0}}>{(captureResult.content||"").slice(0,200)}{(captureResult.content||"").length>200?"...":""}</div>
-            {captureResult.formula&&<div style={{padding:"10px 14px",borderRadius:10,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.18)",fontSize:11,color:T.accent,fontFamily:"monospace",marginBottom:10,lineHeight:1.6}}>{captureResult.formula}</div>}
-            {captureResult.tags&&captureResult.tags.length>0&&<div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:10}}>{captureResult.tags.map(function(tag){return<span key={tag} style={{fontSize:10,padding:"3px 9px",borderRadius:99,background:"rgba(91,140,255,0.08)",border:"0.5px solid rgba(91,140,255,0.18)",color:T.text3}}>{"#"+tag}</span>;})}</div>}
-            <button style={{...btnP,marginTop:16,padding:"9px 22px",borderRadius:10}} onClick={function(){setShowCapture(false);setCaptureResult(null);}}>Done</button>
-          </div>}
-        </div>
-      </div>}
-
-      {/* ── Boardroom chat panel ── */}
-      {showBoardroom&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.92)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",display:"flex",alignItems:mob?"stretch":"center",justifyContent:"center",zIndex:200,padding:mob?"0":"16px"}} onClick={function(){setShowBoardroom(false);}}>
-        <div onClick={function(e){e.stopPropagation();}} style={{background:"rgba(10,12,32,0.98)",border:"1px solid rgba(91,140,255,0.4)",borderRadius:mob?0:16,width:mob?"100%":680,maxWidth:"100%",height:mob?"100%":"80vh",display:"flex",flexDirection:"column",overflow:"hidden"}}>
-          <div style={{padding:"14px 18px",borderBottom:"1px solid rgba(255,255,255,0.08)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-            <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <span style={{fontSize:16,fontWeight:700,color:"#fff",display:"flex",alignItems:"center",gap:8}}><NavGlyph name="Boardroom" size={17}/>Boardroom</span>
-              {brIntentMode&&<span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:20,background:brIntentMode==="howto"?"rgba(105,240,174,0.15)":"rgba(91,140,255,0.15)",color:brIntentMode==="howto"?"#69f0ae":"#8fb4ff",border:"0.5px solid "+(brIntentMode==="howto"?"rgba(105,240,174,0.4)":"rgba(91,140,255,0.4)")}}>{brIntentMode==="howto"?"How-to":"Direction"}</span>}
-            </div>
-            <div style={{display:"flex",gap:8,alignItems:"center"}}>
-              <button onClick={function(){setBrShowProjCtx(function(v){return !v;});}} style={{background:brShowProjCtx?"rgba(99,102,241,0.18)":"rgba(255,255,255,0.06)",border:"0.5px solid rgba(255,255,255,0.15)",borderRadius:8,padding:"5px 10px",color:T.text3,fontSize:11,fontWeight:600,cursor:"pointer"}}>{(data.boardroom&&data.boardroom.projectContext)?"Context ✓":"Project context"}</button>
-              {(data.boardroom&&data.boardroom.onboarded)
-                ? <button onClick={brEndSession} style={{...btn,borderRadius:8,padding:"5px 10px",fontSize:11}}>End session</button>
-                : <button onClick={brFinishOnboarding} style={{background:"rgba(105,240,174,0.12)",border:"0.5px solid rgba(105,240,174,0.4)",borderRadius:8,padding:"5px 10px",color:"#69f0ae",fontSize:11,fontWeight:600,cursor:"pointer"}}>Finish setup</button>}
-              <button onClick={function(){setShowBoardroom(false);}} style={{background:"none",border:"none",color:T.text3,fontSize:20,cursor:"pointer"}}>×</button>
-            </div>
-          </div>
-          {brShowProjCtx&&<div style={{padding:"10px 18px",borderBottom:"1px solid rgba(255,255,255,0.08)",background:"rgba(99,102,241,0.05)"}}>
-            <div style={{fontSize:10,fontWeight:700,color:"rgba(199,125,255,0.8)",textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6}}>Project context</div>
-            <div style={{fontSize:11,color:T.text3,marginBottom:6}}>Paste what you're working on (e.g. a build handoff). The coaches use this for situation-specific step-by-step help.</div>
-            <textarea value={(data.boardroom&&data.boardroom.projectContext)||""} onChange={function(e){var v=e.target.value;setData(function(p){return{...p,boardroom:{...(p.boardroom||{}),projectContext:v}};});}} placeholder="e.g. Building a LilyGO T-Display-S3 AMOLED keychain. Step 3 = solder battery wires to BAT pads. Battery is a 400mAh LiPo with a JST-PH plug…" style={{width:"100%",minHeight:80,background:"rgba(255,255,255,0.06)",border:"0.5px solid rgba(255,255,255,0.15)",borderRadius:10,padding:"8px 10px",color:"#fff",fontSize:12,outline:"none",resize:"vertical",fontFamily:"inherit"}}/>
-          </div>}
-          <div style={{flex:1,overflowY:"auto",padding:"16px 18px",display:"flex",flexDirection:"column",gap:12}}>
-            {brMessages.length===0&&<div style={{color:T.text3,fontSize:13,textAlign:"center",marginTop:24}}>Alex and Chris are here. Tell them how your day's going.</div>}
-            {brMessages.map(function(m,i){
-              if(m.role==="user")return <div key={i} style={{alignSelf:"flex-end",maxWidth:"80%",background:"linear-gradient(135deg,#5b8cff,#3a5fcc)",color:"#fff",padding:"9px 13px",borderRadius:14,fontSize:13}}>{m.text}</div>;
-              var isAlex=m.persona==="Alex";
-              return <div key={i} style={{alignSelf:"flex-start",maxWidth:"85%"}}><div style={{fontSize:11,fontWeight:700,color:isAlex?"#5b9bff":"#9a8cff",marginBottom:3,display:"flex",alignItems:"center",gap:6}}><span style={{width:7,height:7,borderRadius:"50%",background:isAlex?"#5b9bff":"#9a8cff",boxShadow:"0 0 8px "+(isAlex?"#5b9bff":"#9a8cff")}}/>{isAlex?"Alex":"Chris"}</div><div style={{background:"rgba(255,255,255,0.05)",border:"0.5px solid rgba(255,255,255,0.1)",color:"#e8e9f3",padding:"9px 13px",borderRadius:14,fontSize:13,whiteSpace:"pre-wrap"}}>{m.text}</div></div>;
-            })}
-            {brPendingIntent&&<div style={{alignSelf:"flex-start",maxWidth:"90%"}}>
-              <div style={{fontSize:11,fontWeight:700,color:"#c77dff",marginBottom:3}}>🔵🟣 Boardroom</div>
-              <div style={{background:"rgba(255,255,255,0.05)",border:"0.5px solid rgba(255,255,255,0.1)",color:"#e8e9f3",padding:"10px 13px",borderRadius:14,fontSize:13}}>
-                Quick check — want us to talk this through, or walk you through the actual steps?
-                <div style={{display:"flex",gap:8,marginTop:10}}>
-                  <button onClick={function(){brConfirmIntent("direction");}} style={{flex:1,background:"rgba(91,140,255,0.15)",border:"0.5px solid rgba(91,140,255,0.4)",borderRadius:8,padding:"7px 10px",color:"#8fb4ff",fontSize:12,fontWeight:600,cursor:"pointer"}}>Talk it through</button>
-                  <button onClick={function(){brConfirmIntent("howto");}} style={{flex:1,background:"rgba(105,240,174,0.12)",border:"0.5px solid rgba(105,240,174,0.4)",borderRadius:8,padding:"7px 10px",color:"#69f0ae",fontSize:12,fontWeight:600,cursor:"pointer"}}>Show me the steps</button>
-                </div>
-              </div>
-            </div>}
-            {brLoading&&<div style={{color:T.text3,fontSize:12,fontStyle:"italic"}}>{brClosing?"Alex & Chris are wrapping up the session…":(brIntentMode==="howto"?"Alex & Chris are working out the steps…":"Alex & Chris are talking it through…")}</div>}
-          </div>
-          <div style={{padding:"12px 14px",borderTop:"1px solid rgba(255,255,255,0.08)",display:"flex",gap:8}}>
-            <input value={brInput} onChange={function(e){setBrInput(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter")brSend();}} placeholder="Talk to the Boardroom…" style={{flex:1,background:"rgba(255,255,255,0.06)",border:"0.5px solid rgba(255,255,255,0.15)",borderRadius:10,padding:"10px 12px",color:"#fff",fontSize:13,outline:"none"}}/>
-            <button onClick={brSend} disabled={brLoading} style={{...btnGlassP,borderRadius:10,padding:"0 18px",fontSize:13,cursor:brLoading?"default":"pointer",opacity:brLoading?0.6:1}}>Send</button>
-          </div>
-        </div>
-      </div>}
-
-      {/* ── Edit Capture modal ── */}
-      {editCaptureData&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.85)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:220,padding:mob?"0":"16px"}} onClick={function(){setEditCaptureData(null);}}>
-        <div style={{background:"rgba(14,16,40,0.98)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 36px":"24px",width:mob?"100%":"520px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.3)",boxShadow:"0 8px 40px rgba(0,0,0,0.7)",maxHeight:mob?"90vh":"80vh",overflowY:"auto"}} onClick={function(e){e.stopPropagation();}}>
-          {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
-          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:18}}>
-            <span style={{display:"flex",color:T.accent}}><UIcon name="pencil" size={16}/></span>
-            <div style={{fontSize:15,fontWeight:700,color:T.text}}>Edit capture</div>
-            <div style={{marginLeft:"auto",padding:"2px 8px",borderRadius:99,fontSize:10,fontWeight:700,background:editCaptureData.type==="learning"?T.accentBg:editCaptureData.type==="reflection"?"rgba(255,209,102,0.15)":T.bg3,color:editCaptureData.type==="learning"?T.accent:editCaptureData.type==="reflection"?T.warn:T.text2}}>{editCaptureData.type||"thought"}</div>
-          </div>
-          <div style={{marginBottom:14}}>
-            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Title</div>
-            <input value={editCaptureData.title||""} onChange={function(ev){setEditCaptureData(function(p){return{...p,title:ev.target.value};});}} style={{...inp,padding:"9px 12px",fontSize:13,width:"100%"}} placeholder="Title..."/>
-          </div>
-          <div style={{marginBottom:14}}>
-            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Content</div>
-            <textarea rows={5} value={editCaptureData.content||""} onChange={function(ev){setEditCaptureData(function(p){return{...p,content:ev.target.value};});}} style={{width:"100%",background:"rgba(255,255,255,0.05)",border:"0.5px solid rgba(91,140,255,0.2)",borderRadius:8,padding:"9px 12px",color:T.text,fontSize:13,lineHeight:1.7,resize:"vertical",fontFamily:"inherit",outline:"none"}} placeholder="Content..."/>
-          </div>
-          <div style={{marginBottom:14}}>
-            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Formula <span style={{color:T.text3,fontWeight:400}}>(optional)</span></div>
-            <input value={editCaptureData.formula||""} onChange={function(ev){setEditCaptureData(function(p){return{...p,formula:ev.target.value};});}} style={{...inp,padding:"9px 12px",fontSize:12,fontFamily:"monospace",width:"100%"}} placeholder="e.g. Revenue – Expenses = Profit"/>
-          </div>
-          <div style={{marginBottom:14}}>
-            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Example <span style={{color:T.text3,fontWeight:400}}>(optional)</span></div>
-            <input value={editCaptureData.example||""} onChange={function(ev){setEditCaptureData(function(p){return{...p,example:ev.target.value};});}} style={{...inp,padding:"9px 12px",fontSize:13,width:"100%"}} placeholder="A real-world example..."/>
-          </div>
-          <div style={{marginBottom:20}}>
-            <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Tags <span style={{color:T.text3,fontWeight:400}}>(comma separated)</span></div>
-            <input value={editCaptureTagStr} onChange={function(ev){setEditCaptureTagStr(ev.target.value);}} style={{...inp,padding:"9px 12px",fontSize:13,width:"100%"}} placeholder="e.g. accounting, tax, gst"/>
-          </div>
-          <div style={{display:"flex",gap:8,flexDirection:mob?"column":"row",justifyContent:"flex-end"}}>
-            {mob
-              ?<React.Fragment>
-                <button style={{...btnP,padding:"13px",fontSize:14,width:"100%",borderRadius:10}} onClick={saveEditCapture}>Save changes</button>
-                <button style={{...btn,padding:"11px",fontSize:13,width:"100%",borderRadius:10,textAlign:"center"}} onClick={function(){setEditCaptureData(null);}}>Cancel</button>
-              </React.Fragment>
-              :<React.Fragment>
-                <button style={btnP} onClick={saveEditCapture}>Save changes</button>
-                <button style={btn} onClick={function(){setEditCaptureData(null);}}>Cancel</button>
-              </React.Fragment>
-            }
-          </div>
-        </div>
-      </div>}
 
       {mob&&<nav style={{display:"flex",position:"fixed",bottom:0,left:0,right:0,zIndex:100,background:"rgba(5,7,26,0.97)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderTop:"0.5px solid rgba(91,140,255,0.18)",justifyContent:"space-around",alignItems:"stretch",boxShadow:"0 -4px 24px rgba(0,0,0,0.5)"}}>
         {NAV_PAGES.map(function(name){const active=page===name;return(
