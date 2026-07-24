@@ -7,6 +7,12 @@
 const { useState, useEffect, useRef } = React;
 // Usage tracking helper — safe wrapper around window.UsageTracker.track. No-op if module not loaded.
 function trk(name){try{if(window.UsageTracker)window.UsageTracker.track(name);}catch(_){}}
+// LightPillar background effect from light-pillar.js (loads three.js from CDN on demand)
+const LightPillar = window.LightPillar;
+// GlassSurface liquid-glass filter from glass-surface.js — callback ref attached to every
+// .card-rim div. Reads the element's own inline border-radius (cards use 20, some smaller
+// widgets like the weather card use 16) so the displacement map's edge rounding matches.
+function glassAttach(el){if(el&&window.GlassSurfaceAttach)window.GlassSurfaceAttach(el,{borderRadius:parseFloat(el.style.borderRadius)||20});}
 // Use the enhanced ErrorBoundary from error-boundary.js if it loaded, otherwise inline fallback
 const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
   constructor(props) { super(props); this.state = { err: null }; }
@@ -27,7 +33,7 @@ const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
   }
 };
 
-const T={bg:"#0a0a0a",bg2:"rgba(225,234,255,0.07)",bg3:"rgba(225,234,255,0.04)",border:"rgba(255,255,255,0.10)",border2:"rgba(255,255,255,0.16)",text:"#e6ecf5",text2:"#9aa2b2",text3:"rgba(255,255,255,0.30)",accent:"#5b8cff",accentBg:"rgba(91,140,255,0.15)",danger:"#ff6b6b",dangerBg:"rgba(255,107,107,0.15)",success:"#69f0ae",successBg:"rgba(105,240,174,0.15)",warn:"#ffd166",warnBg:"rgba(255,209,102,0.15)",orange:"#ff9a3c",orangeBg:"rgba(255,154,60,0.15)"};
+const T={bg:"#0a0a0a",bg2:"rgba(225,234,255,0.07)",bg3:"rgba(225,234,255,0.04)",border:"rgba(255,255,255,0.10)",border2:"rgba(255,255,255,0.16)",text:"#e6ecf5",text2:"#9aa2b2",text3:"rgba(255,255,255,0.30)",accent:"#FF9FFC",accentBg:"rgba(255,159,252,0.15)",danger:"#ff6b6b",dangerBg:"rgba(255,107,107,0.15)",success:"#69f0ae",successBg:"rgba(105,240,174,0.15)",warn:"#ffd166",warnBg:"rgba(255,209,102,0.15)",orange:"#ff9a3c",orangeBg:"rgba(255,154,60,0.15)"};
 // DAYS, TASK_CATS, SUBJECTS, SC, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
 
 // ── Navigation glyphs — consistent stroke-based line icons (replaces emoji) ──
@@ -119,10 +125,10 @@ function wxGlyph(code,size){
 const whitePill={appearance:"none",border:"1px solid rgba(255,255,255,0.30)",cursor:"pointer",background:"linear-gradient(135deg,rgba(255,255,255,0.22),rgba(255,255,255,0.08))",backdropFilter:"blur(14px) saturate(1.3)",WebkitBackdropFilter:"blur(14px) saturate(1.3)",color:"#f3f7fd",fontWeight:600,fontSize:13,padding:"11px 18px",borderRadius:999,boxShadow:"0 6px 22px rgba(0,0,0,0.40),inset 0 1px 0 rgba(255,255,255,0.28),inset 0 -1px 0 rgba(255,255,255,0.05)",display:"flex",alignItems:"center",gap:8,letterSpacing:0.2};
 const editPill={appearance:"none",border:"1px solid rgba(255,255,255,0.22)",cursor:"pointer",background:"linear-gradient(135deg,rgba(255,255,255,0.15),rgba(255,255,255,0.05))",color:"#dce4f0",fontWeight:600,fontSize:11,padding:"4px 12px",borderRadius:999,boxShadow:"inset 0 1px 0 rgba(255,255,255,0.20)",display:"inline-flex",alignItems:"center",gap:5,lineHeight:1.5,whiteSpace:"nowrap"};
 // ── Canonical button textures (white frosted glass) — secondary + primary ──
-const btnGlass={appearance:"none",padding:"6px 13px",borderRadius:999,border:"1px solid rgba(91,140,255,0.35)",background:"rgba(91,140,255,0.14)",color:"rgba(180,210,255,0.92)",cursor:"pointer",fontSize:12,fontWeight:500,boxShadow:"inset 0 1px 0 rgba(91,140,255,0.18)",whiteSpace:"nowrap"};
-const btnGlassP={appearance:"none",padding:"6px 14px",borderRadius:999,border:"1px solid rgba(91,140,255,0.55)",background:"linear-gradient(135deg,rgba(91,140,255,0.88),rgba(50,85,204,0.92))",color:"#ffffff",cursor:"pointer",fontSize:12,fontWeight:600,boxShadow:"0 2px 12px rgba(50,90,200,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",whiteSpace:"nowrap"};
+const btnGlass={appearance:"none",padding:"6px 13px",borderRadius:999,border:"1px solid rgba(255,159,252,0.35)",background:"rgba(255,159,252,0.14)",color:"rgba(255,210,250,0.92)",cursor:"pointer",fontSize:12,fontWeight:500,boxShadow:"inset 0 1px 0 rgba(255,159,252,0.18)",whiteSpace:"nowrap"};
+const btnGlassP={appearance:"none",padding:"6px 14px",borderRadius:999,border:"1px solid rgba(255,159,252,0.55)",background:"linear-gradient(135deg,rgba(255,159,252,0.88),rgba(178,58,168,0.92))",color:"#ffffff",cursor:"pointer",fontSize:12,fontWeight:600,boxShadow:"0 2px 12px rgba(178,58,168,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",whiteSpace:"nowrap"};
 // ── Card surface: soft white "aurora" bloom from the TOP-RIGHT corner + elevated shadow so cards pop ──
-const cardBg="radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.06) 40%,transparent 65%),radial-gradient(ellipse 108% 60px at 100% 100%,rgba(255,255,255,0.09) 0%,rgba(255,255,255,0.02) 40%,transparent 65%),rgba(18,22,42,0.82)";
+const cardBg="radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.06) 40%,transparent 65%),radial-gradient(ellipse 108% 60px at 100% 100%,rgba(255,255,255,0.09) 0%,rgba(255,255,255,0.02) 40%,transparent 65%),rgba(58,28,54,0.70)";
 const cardShadow="0 18px 46px rgba(0,0,0,0.52),0 6px 16px rgba(0,0,0,0.34),inset 0 1px 0 rgba(255,255,255,0.22)";
 const cardShadowSoft="0 10px 26px rgba(0,0,0,0.44),inset 0 1px 0 rgba(255,255,255,0.18)";
 
@@ -262,7 +268,7 @@ function renderMd(text){
       var wlParts=p.split(/\[\[([^\]]+)\]\]/);
       wlParts.forEach(function(wp,k){
         if(k%2===1){
-          inline.push(<span key={'w'+i+'_'+j+'_'+k} style={{color:'#5b8cff',background:'rgba(91,140,255,0.10)',padding:'1px 6px',borderRadius:4,fontWeight:500,fontSize:'0.96em'}}>{wp}</span>);
+          inline.push(<span key={'w'+i+'_'+j+'_'+k} style={{color:'#FF9FFC',background:'rgba(255,159,252,0.10)',padding:'1px 6px',borderRadius:4,fontWeight:500,fontSize:'0.96em'}}>{wp}</span>);
         }else if(wp){
           inline.push(wp);
         }
@@ -350,7 +356,7 @@ function WeatherWidget(props){
   return(
     <>
       {/* ── Compact dashboard widget ── */}
-      <div className="glow-item" style={{background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:16,padding:"14px 16px",boxShadow:cardShadow}}>
+      <div className="card-rim" ref={glassAttach} style={{background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:16,padding:"14px 16px",boxShadow:cardShadow}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
           <div style={{fontSize:10,color:T.text3}}>Melbourne</div>
           <div style={{display:"flex",gap:6,alignItems:"center"}}>
@@ -377,7 +383,7 @@ function WeatherWidget(props){
 
       {/* ── Full detail modal ── */}
       {open&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.9)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",zIndex:300,overflowY:"auto",padding:mob?"0":"20px"}} onClick={function(){setOpen(false);setSelDay(null);}}>
-        <div style={{maxWidth:700,margin:mob?"56px auto 0":"24px auto",background:"rgba(11,14,40,0.99)",borderRadius:mob?"16px 16px 0 0":"20px",border:"0.5px solid rgba(91,140,255,0.3)",boxShadow:"0 20px 60px rgba(0,0,0,0.85)",overflow:"hidden",minHeight:mob?"calc(100vh - 56px)":"auto"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{maxWidth:700,margin:mob?"56px auto 0":"24px auto",background:"rgba(11,14,40,0.99)",borderRadius:mob?"16px 16px 0 0":"20px",border:"0.5px solid rgba(255,159,252,0.3)",boxShadow:"0 20px 60px rgba(0,0,0,0.85)",overflow:"hidden",minHeight:mob?"calc(100vh - 56px)":"auto"}} onClick={function(e){e.stopPropagation();}}>
 
           {/* Header */}
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"20px 22px 0"}}>
@@ -414,7 +420,7 @@ function WeatherWidget(props){
             <div style={{fontSize:11,fontWeight:700,color:T.text2,marginBottom:12,letterSpacing:0.3}}>24-hour forecast</div>
             <div style={{display:"flex",gap:8,overflowX:"auto",paddingBottom:4}}>
               {wx.hourly.map(function(h,i){const isNow=i===0;return(
-                <div key={h.time} style={{flexShrink:0,textAlign:"center",padding:"12px 8px",borderRadius:12,background:isNow?"rgba(91,140,255,0.18)":"rgba(255,255,255,0.03)",border:"0.5px solid "+(isNow?T.accent+"":(T.border)),minWidth:64,position:"relative"}}>
+                <div key={h.time} style={{flexShrink:0,textAlign:"center",padding:"12px 8px",borderRadius:12,background:isNow?"rgba(255,159,252,0.18)":"rgba(255,255,255,0.03)",border:"0.5px solid "+(isNow?T.accent+"":(T.border)),minWidth:64,position:"relative"}}>
                   {isNow&&<div style={{position:"absolute",top:0,left:"50%",transform:"translateX(-50%)",width:24,height:2,borderRadius:1,background:T.accent}}/>}
                   <div style={{fontSize:10,color:isNow?T.accent:T.text3,fontWeight:isNow?700:400,marginBottom:6}}>{isNow?"Now":fmtHour(h.time)}</div>
                   <div style={{color:"#aebfe0",display:"flex",justifyContent:"center",marginBottom:6}}>{wxGlyph(h.code,24)}</div>
@@ -430,7 +436,7 @@ function WeatherWidget(props){
             <div style={{fontSize:11,fontWeight:700,color:T.text2,marginBottom:12,letterSpacing:0.3}}>7-day forecast</div>
             {wx.daily.slice(0,7).map(function(d,i){const dDesc=WX_MAP[d.code]||"Unknown";const isSel=selDay===i;return(
               <React.Fragment key={d.date}>
-                <div onClick={function(){setSelDay(isSel?null:i);}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderRadius:12,background:isSel?"rgba(91,140,255,0.1)":"rgba(255,255,255,0.02)",border:"0.5px solid "+(isSel?T.accent:T.border),cursor:"pointer",marginBottom:6,transition:"background 0.12s,border 0.12s"}}>
+                <div onClick={function(){setSelDay(isSel?null:i);}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderRadius:12,background:isSel?"rgba(255,159,252,0.1)":"rgba(255,255,255,0.02)",border:"0.5px solid "+(isSel?T.accent:T.border),cursor:"pointer",marginBottom:6,transition:"background 0.12s,border 0.12s"}}>
                   <div style={{width:80,fontSize:13,fontWeight:i===0?700:400,color:i===0?T.accent:T.text}}>{fmtDayLabel(d.date,i)}</div>
                   <div style={{color:"#aebfe0",display:"flex",flexShrink:0}}>{wxGlyph(d.code,24)}</div>
                   <div style={{flex:1,fontSize:12,color:T.text2}}>{dDesc}</div>
@@ -441,7 +447,7 @@ function WeatherWidget(props){
                   </div>
                   <div style={{fontSize:12,color:T.text3,marginLeft:2}}>{isSel?"▴":"▾"}</div>
                 </div>
-                {isSel&&<div style={{padding:"14px 16px",marginBottom:6,borderRadius:10,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.2)"}}>
+                {isSel&&<div style={{padding:"14px 16px",marginBottom:6,borderRadius:10,background:"rgba(255,159,252,0.06)",border:"0.5px solid rgba(255,159,252,0.2)"}}>
                   <div style={{fontSize:13,fontWeight:600,color:T.text,marginBottom:10}}>{fmtFullDate(d.date)}</div>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
                     {[["thermometer","High",d.high+"°C"],["thermometer","Low",d.low+"°C"],["cloudrain","Rain",d.rain+"%"]].map(function(row){return(
@@ -466,14 +472,14 @@ function WeatherWidget(props){
 function FinanceSection({data,onUpdate,mob}){
   mob=mob||false;
   const [month,setMonth]=useState(todayStr().slice(0,7));
-  const [expForm,setExpForm]=useState({name:"",amount:"",cat:"Other"});
   const [editExpId,setEditExpId]=useState(null);
   const [editExpForm,setEditExpForm]=useState({name:"",amount:"",cat:"Other"});
   const [editSrc,setEditSrc]=useState(false);
-  const [showRecMgr,setShowRecMgr]=useState(false);
   const [editRecId,setEditRecId]=useState(null);
   const [editRecForm,setEditRecForm]=useState({name:"",amount:"",cat:"Bills",dueDay:""});
-  const [recForm,setRecForm]=useState({name:"",amount:"",cat:"Bills",dueDay:""});
+  const [showAddForm,setShowAddForm]=useState(false);
+  const [addForm,setAddForm]=useState({name:"",amount:"",cat:"Other",repeats:false,dueDay:""});
+  const [showDetails,setShowDetails]=useState(false);
   const fBtnP={...btnGlassP};
   const fInp={width:"100%",padding:"7px 10px",borderRadius:8,border:"0.5px solid rgba(255,255,255,0.14)",background:"rgba(255,255,255,0.05)",color:T.text,fontSize:12,boxSizing:"border-box"};
   function fCard(ex){return{position:"relative",background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:20,padding:"18px 20px",marginBottom:12,boxShadow:cardShadow,...(ex||{})};}
@@ -482,8 +488,8 @@ function FinanceSection({data,onUpdate,mob}){
   const fST={fontSize:13,fontWeight:600,marginBottom:0,color:"#cdd5e2",letterSpacing:"-0.01em"};
   function fmtNum(n){return n.toLocaleString("en-AU",{minimumFractionDigits:2,maximumFractionDigits:2});}
   function fmtRound(n){return Math.round(n).toLocaleString("en-AU");}
-  const CATS=["Bills","Addiction","Other"];
-  const CAT_COL={Bills:T.accent,Addiction:T.danger,Other:T.warn};
+  const CATS=["Bills","Food","Fun","Other"];
+  const CAT_COL={Bills:T.accent,Food:T.success,Fun:"#b3acff",Other:T.warn};
   const sources=data.sources||[{id:1,name:"Casual role",amount:0}];
   const monthlyIncome=data.monthlyIncome||{};
   const allExpenses=data.expenses||[];
@@ -516,30 +522,34 @@ function FinanceSection({data,onUpdate,mob}){
   const forecast=[1,2,3,4,5,6].map(function(i){const m=shiftMonth(i);return{month:m,income:totalIncome,expenses:avgE,net:totalIncome-avgE};});
   const curDate=new Date(month+"-15");
   const futureMonthsInYear=11-curDate.getMonth();
-  function addExpense(){
-    if(window.DataValidator){
-      const r=DataValidator.validate("financeEntry",{amount:Number(expForm.amount),category:expForm.cat||"Other",date:month+"-01"});
-      if(!r.valid){if(window.showToast)showToast(r.firstError);return;}
-    }else if(!expForm.name||!expForm.amount)return;
-    trk("finance.expense_add");
-    onUpdate({...data,expenses:allExpenses.concat([{id:Date.now(),name:expForm.name,amount:Number(expForm.amount),cat:expForm.cat,month:month}])});
-    setExpForm({name:"",amount:"",cat:"Other"});
-    if(window.showToast)showToast("Expense added!","success");
-  }
   function removeOneOff(id){onUpdate({...data,expenses:allExpenses.filter(function(e){return e.id!==id;})});}
   function saveEditExp(){if(!editExpForm.name||!editExpForm.amount)return;trk("finance.expense_edit");onUpdate({...data,expenses:allExpenses.map(function(e){return e.id===editExpId?{...e,name:editExpForm.name,amount:Number(editExpForm.amount),cat:editExpForm.cat}:e;})});setEditExpId(null);}
   function skipRecurring(tId){const mo={...monthOverrides,[tId]:{...(monthOverrides[tId]||{}),excluded:true}};onUpdate({...data,monthlyRecurringOverrides:{...monthlyRecurringOverrides,[month]:mo}});}
   function restoreRecurring(tId){const mo={...monthOverrides};if(mo[tId]){const n={...mo[tId]};delete n.excluded;mo[tId]=n;}onUpdate({...data,monthlyRecurringOverrides:{...monthlyRecurringOverrides,[month]:mo}});}
   function deleteTemplate(tId){if(editRecId===tId)setEditRecId(null);onUpdate({...data,recurringTemplates:recurringTemplates.filter(function(t){return t.id!==tId;})});}
   function saveEditRec(){if(!editRecForm.name||!editRecForm.amount)return;trk("finance.recurring_edit");onUpdate({...data,recurringTemplates:recurringTemplates.map(function(t){return t.id===editRecId?{...t,name:editRecForm.name,amount:Number(editRecForm.amount),cat:editRecForm.cat,dueDay:Number(editRecForm.dueDay)||null}:t;})});setEditRecId(null);}
-  function addRecurring(){
-    if(window.DataValidator){
-      const r=DataValidator.validate("financeEntry",{amount:Number(recForm.amount),category:recForm.cat||"Bills",date:month+"-01"});
-      if(!r.valid){if(window.showToast)showToast(r.firstError);return;}
-    }else if(!recForm.name||!recForm.amount)return;
-    onUpdate({...data,recurringTemplates:recurringTemplates.concat([{id:"r"+Date.now(),name:recForm.name,amount:Number(recForm.amount),cat:recForm.cat,dueDay:Number(recForm.dueDay)||null}])});
-    setRecForm({name:"",amount:"",cat:"Bills",dueDay:""});
-    if(window.showToast)showToast("Recurring entry added!","success");
+  // Unified add — one form for both one-off transactions and recurring bills,
+  // toggled via addForm.repeats. Replaces the old separate addExpense/addRecurring
+  // forms (one always-visible, one hidden behind a "Manage" toggle).
+  function submitAdd(){
+    if(addForm.repeats){
+      if(window.DataValidator){
+        const r=DataValidator.validate("financeEntry",{amount:Number(addForm.amount),category:addForm.cat||"Bills",date:month+"-01"});
+        if(!r.valid){if(window.showToast)showToast(r.firstError);return;}
+      }else if(!addForm.name||!addForm.amount)return;
+      onUpdate({...data,recurringTemplates:recurringTemplates.concat([{id:"r"+Date.now(),name:addForm.name,amount:Number(addForm.amount),cat:addForm.cat,dueDay:Number(addForm.dueDay)||null}])});
+      if(window.showToast)showToast("Recurring bill added!","success");
+    }else{
+      if(window.DataValidator){
+        const r=DataValidator.validate("financeEntry",{amount:Number(addForm.amount),category:addForm.cat||"Other",date:month+"-01"});
+        if(!r.valid){if(window.showToast)showToast(r.firstError);return;}
+      }else if(!addForm.name||!addForm.amount)return;
+      trk("finance.expense_add");
+      onUpdate({...data,expenses:allExpenses.concat([{id:Date.now(),name:addForm.name,amount:Number(addForm.amount),cat:addForm.cat,month:month}])});
+      if(window.showToast)showToast("Expense added!","success");
+    }
+    setAddForm({name:"",amount:"",cat:"Other",repeats:false,dueDay:""});
+    setShowAddForm(false);
   }
   function updateSourceIncome(srcId,val){const mi={...monthlyIncome,[month]:{...(monthlyIncome[month]||{}),[srcId]:Number(val)}};onUpdate({...data,monthlyIncome:mi});}
   function updateSourceName(id,val){onUpdate({...data,sources:sources.map(function(s){return s.id===id?{...s,name:val}:s;})});}
@@ -564,6 +574,69 @@ function FinanceSection({data,onUpdate,mob}){
   const sgPerMonth=sgMonthsLeft>0?sgRemaining/sgMonthsLeft:null;
   const sgShiftsNeeded=sgPerMonth&&hourlyRate>0?Math.ceil(sgPerMonth/(hourlyRate*6)):null;
   const sgProgress=sgTarget>0?Math.min(100,Math.round(sgCurrent/sgTarget*100)):0;
+  // One-time migration: legacy "Addiction" category (carried over from Jayden's own
+  // setup) becomes "Other". Runs only when a stale entry is actually found.
+  useEffect(function(){
+    const hasStale=allExpenses.some(function(e){return e.cat==="Addiction";})||recurringTemplates.some(function(t){return t.cat==="Addiction";});
+    if(hasStale){
+      onUpdate({...data,
+        expenses:allExpenses.map(function(e){return e.cat==="Addiction"?{...e,cat:"Other"}:e;}),
+        recurringTemplates:recurringTemplates.map(function(t){return t.cat==="Addiction"?{...t,cat:"Other"}:t;})
+      });
+    }
+  },[allExpenses,recurringTemplates]);
+  // Merged Bills & Expenses list — recurring bills (soonest due first), then
+  // one-off transactions (most recent first).
+  const sortedRows=recurringThisMonth.slice().sort(function(a,b){return (a.dueDay||99)-(b.dueDay||99);}).concat(oneOffThisMonth.slice().sort(function(a,b){return b.id-a.id;}));
+  function renderExpenseRow(item){
+    const isRec=!!item.isRecurring;
+    const editing=isRec?editRecId===item.id:editExpId===item.id;
+    if(editing&&isRec){
+      return(
+        <div key={item.id} style={mob?{display:"flex",flexDirection:"column",gap:6,marginBottom:8,padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border}:{display:"grid",gridTemplateColumns:"1fr 90px 100px 50px 36px 36px 50px",gap:5,marginBottom:6,alignItems:"center"}}>
+          <input style={fInp} placeholder="Name" value={editRecForm.name} onChange={function(ev){setEditRecForm(function(f){return{...f,name:ev.target.value};});}}/>
+          <input style={fInp} type="number" step="0.01" placeholder="$/mo" value={editRecForm.amount} onChange={function(ev){setEditRecForm(function(f){return{...f,amount:ev.target.value};});}}/>
+          <select style={fInp} value={editRecForm.cat} onChange={function(ev){setEditRecForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
+          <input style={fInp} type="number" min={1} max={31} placeholder="due day" value={editRecForm.dueDay||""} onChange={function(ev){setEditRecForm(function(f){return{...f,dueDay:ev.target.value};});}}/>
+          <div style={mob?{display:"flex",gap:6}:{display:"contents"}}>
+            <button style={mob?{...fBtnP,flex:1}:fBtnP} onClick={saveEditRec}>{mob?"Save ✓":"✓"}</button>
+            <button style={mob?{...editPill,flex:1,textAlign:"center"}:editPill} onClick={function(){setEditRecId(null);}}>{mob?"Cancel":"✕"}</button>
+            <button style={mob?{...editPill,flex:1,textAlign:"center",color:T.danger}:{...editPill,color:T.danger}} onClick={function(){deleteTemplate(item.id);}}>Delete</button>
+          </div>
+        </div>
+      );
+    }
+    if(editing){
+      return(
+        <div key={item.id} style={mob?{display:"flex",flexDirection:"column",gap:8,marginBottom:8,padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border}:{display:"grid",gridTemplateColumns:"1fr 90px 105px 44px 36px",gap:5,marginBottom:6,alignItems:"center"}}>
+          <input style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} value={editExpForm.name} onChange={function(ev){setEditExpForm(function(f){return{...f,name:ev.target.value};});}}/>
+          <input style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} type="number" step="0.01" value={editExpForm.amount} onChange={function(ev){setEditExpForm(function(f){return{...f,amount:ev.target.value};});}}/>
+          <select style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} value={editExpForm.cat} onChange={function(ev){setEditExpForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
+          <div style={mob?{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}:{display:"contents"}}>
+            <button style={mob?{...fBtnP,padding:"10px",fontSize:14,borderRadius:10}:fBtnP} onClick={saveEditExp}>{mob?"Save ✓":"✓"}</button>
+            <button style={mob?{...editPill,padding:"10px",fontSize:14,borderRadius:10,textAlign:"center"}:editPill} onClick={function(){setEditExpId(null);}}>{mob?"Cancel":"✕"}</button>
+          </div>
+        </div>
+      );
+    }
+    const dd=isRec?daysUntilDue(item.dueDay,month):null;
+    const dueLbl=dd===null?null:dd===0?"due today":dd<0?Math.abs(dd)+"d ago":"in "+dd+"d";
+    const glow=isRec?(dd===null?"none":dd<0?"0 0 12px rgba(255,107,107,0.35)":dd<=5?"0 0 8px rgba(255,209,102,0.28)":"none"):"none";
+    return(
+      <div key={item.id||item.name} style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,boxShadow:glow,marginBottom:6,overflow:"hidden"}}>
+        <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:isRec?(dd!==null&&dd<0?T.danger:T.accent):T.warn,opacity:isRec?(dd!==null&&dd<=5?1:0.6):0.6}}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:12,fontWeight:600,color:T.text}}>{item.name}</div>
+          <div style={{fontSize:9,color:CAT_COL[item.cat]}}>{item.cat}{isRec&&dueLbl?" · "+dueLbl:isRec&&item.dueDay?" · due "+item.dueDay+"th":""}</div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+          <span style={{fontSize:12,fontWeight:600,color:T.text}}>−${fmtNum(Number(item.amount))}</span>
+          <button onClick={function(){if(isRec){const base=recurringTemplates.find(function(t){return t.id===item.id;})||item;setEditRecId(item.id);setEditRecForm({name:base.name,amount:base.amount,cat:base.cat,dueDay:base.dueDay||""});}else{setEditExpId(item.id);setEditExpForm({name:item.name,amount:item.amount,cat:item.cat});}}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",display:"flex",alignItems:"center",padding:2}}><UIcon name="pencil" size={13}/></button>
+          {isRec?<button onClick={function(){skipRecurring(item.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:10}}>skip</button>:<button onClick={function(){removeOneOff(item.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:16,lineHeight:1}}>×</button>}
+        </div>
+      </div>
+    );
+  }
   return(
     <div style={{maxWidth:700}}>
       {/* Month nav */}
@@ -572,260 +645,73 @@ function FinanceSection({data,onUpdate,mob}){
         <div style={{flex:1,textAlign:"center",fontSize:15,fontWeight:700,color:T.text}}>{fmtM(month)}</div>
         <button style={editPill} onClick={function(){setEditRecId(null);setMonth(shiftMonth(1));}}>next →</button>
       </div>
-      {/* Hero strip */}
+      {/* Hero card — the two numbers she needs daily: what she's paid, and what's
+          left after bills + the random one-off transactions she logs in between. */}
       {(function(){
-        function cellEdge(g){
-          if(!g)return {};
-          var rgb=g==="rgba(105,240,174,1)"?"105,240,174":g==="rgba(255,209,102,1)"?"255,209,102":"255,107,107";
-          return {borderBottom:"1.5px solid rgba("+rgb+",0.45)",boxShadow:"inset 0 -10px 22px rgba("+rgb+",0.16)"};
-        }
-        const dispRatio=totalIncome>0?disposableLeft/totalIncome:0;
-        const chips=[
-          {label:"Income",value:"$"+fmtRound(totalIncome),sub:"manual entry",col:T.text,glow:"rgba(105,240,174,1)"},
-          {label:"Expenses",value:"−$"+fmtRound(totalExpenses),sub:recurringThisMonth.length+" fixed · "+oneOffThisMonth.length+" variable",col:T.text,glow:"rgba(255,107,107,1)"},
-          {label:"Net",value:(net>=0?"+$":"−$")+fmtRound(Math.abs(net)),sub:net>=0?"surplus":"shortfall",col:T.text,glow:net>=0?"rgba(105,240,174,1)":"rgba(255,107,107,1)"},
-          {label:"Disposable",value:(disposableLeft>=0?"$":"−$")+fmtRound(Math.abs(disposableLeft)),sub:_sgCommit>0?"after bills, one-offs & savings":"after bills & one-offs",col:T.text,glow:disposableLeft<=0?"rgba(255,107,107,1)":dispRatio<0.15?"rgba(255,209,102,1)":"rgba(105,240,174,1)"}
-        ];
-        const stripBase={background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:14,overflow:"hidden",marginBottom:14,boxShadow:cardShadow};
-        const cell={padding:mob?"11px 14px":"13px 20px"};
-        const divV={width:1,flexShrink:0,alignSelf:"stretch",background:"rgba(255,255,255,0.07)"};
-        if(mob){return(
-          <div style={{...stripBase,display:"grid",gridTemplateColumns:"1fr 1fr",gap:0,backgroundColor:"rgba(255,255,255,0.07)"}}>
-            {chips.map(function(s,i){return(
-              <div key={s.label} style={{...cell,...cellEdge(s.glow)}}>
-                <div style={{fontSize:9,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:4}}>{s.label}</div>
-                <div style={{fontSize:17,fontWeight:500,letterSpacing:"-0.02em",color:s.col,lineHeight:1.1,fontVariantNumeric:"tabular-nums"}}>{s.value}</div>
-                <div style={{fontSize:9,color:T.text3,marginTop:3}}>{s.sub}</div>
-              </div>
-            );})}
-          </div>
-        );}
+        const leftThisMonth=net;
+        const overBudget=isCurrentMonth&&totalExpenses>0&&projectedMonthly>totalIncome;
+        const pctSpent=totalIncome>0?Math.min(100,Math.round(totalExpenses/totalIncome*100)):0;
+        const pctMonthElapsed=Math.round(daysElapsed/daysInMonth*100);
+        const glowRgb=leftThisMonth<0?"255,107,107":overBudget?"255,209,102":"105,240,174";
         return(
-          <div style={{...stripBase,display:"flex"}}>
-            {chips.map(function(s,i){return(
-              <React.Fragment key={s.label}>
-                {i>0&&<div style={divV}/>}
-                <div style={{...cell,flex:1,...cellEdge(s.glow)}}>
-                  <div style={{fontSize:9,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:5}}>{s.label}</div>
-                  <div style={{fontSize:20,fontWeight:500,letterSpacing:"-0.02em",color:s.col,lineHeight:1.1,fontVariantNumeric:"tabular-nums"}}>{s.value}</div>
-                  <div style={{fontSize:9,color:T.text3,marginTop:4}}>{s.sub}</div>
-                </div>
-              </React.Fragment>
-            );})}
+          <div className="card-rim" ref={glassAttach} style={{...fCard(),borderBottom:"1.5px solid rgba("+glowRgb+",0.45)",boxShadow:"inset 0 -10px 26px rgba("+glowRgb+",0.14),"+cardShadow}}>
+            <div style={{fontSize:10,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:4}}>Paid this month</div>
+            <div style={{fontSize:16,fontWeight:600,color:T.text2,marginBottom:14}}>${fmtNum(totalIncome)}</div>
+            <div style={{fontSize:10,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:4}}>Left to spend</div>
+            <div style={{fontSize:mob?32:38,fontWeight:600,letterSpacing:"-0.02em",color:T.text,lineHeight:1.05,fontVariantNumeric:"tabular-nums",marginBottom:6}}>{leftThisMonth>=0?"$":"−$"}{fmtNum(Math.abs(leftThisMonth))}</div>
+            <div style={{fontSize:11,color:T.text3,marginBottom:14}}>${fmtNum(totalExpenses)} spent across {allThisMonth.length} transaction{allThisMonth.length===1?"":"s"} this month</div>
+            <div style={{height:6,borderRadius:99,background:"rgba(255,255,255,0.06)",overflow:"hidden"}}>
+              <div className="bar-reveal" style={{width:pctSpent+"%",height:"100%",borderRadius:99,background:"linear-gradient(90deg,"+T.accent+",#bf10fe)",transition:"width 0.4s cubic-bezier(0.23,1,0.32,1)"}}/>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",marginTop:6}}>
+              <span style={{fontSize:9,color:T.text3}}>{pctSpent}% of pay spent</span>
+              <span style={{fontSize:9,color:T.text3}}>{pctMonthElapsed}% of month elapsed</span>
+            </div>
+            {overBudget&&<div style={{marginTop:10,fontSize:10,color:T.warn,fontWeight:600}}>▲ On track to go ${fmtRound(burnDiff)} over by month end</div>}
           </div>
         );
       })()}
-      {/* Burn rate strip */}
-      {isCurrentMonth&&totalExpenses>0&&(function(){
-        var over=burnDiff>0;
-        var edgeRgb=over?"255,107,107":"105,240,174";
-        var edgeSt={borderBottom:"1.5px solid rgba("+edgeRgb+",0.45)",boxShadow:"inset 0 -10px 22px rgba("+edgeRgb+",0.13),"+cardShadow};
-        var divV={width:1,flexShrink:0,alignSelf:"stretch",background:"rgba(255,255,255,0.07)"};
-        var seg={padding:mob?"10px 12px":"11px 18px"};
-        var lbl={fontSize:9,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:4};
-        return(
-          <div style={{display:"flex",background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:14,overflow:"hidden",marginBottom:12,...edgeSt}}>
-            <div style={{...seg,flex:1}}>
-              <div style={lbl}>Daily avg</div>
-              <div style={{fontSize:mob?13:15,fontWeight:500,color:T.text,letterSpacing:"-0.01em"}}>${fmtRound(dailyRate)}/day</div>
-            </div>
-            <div style={divV}/>
-            <div style={{...seg,flex:2}}>
-              <div style={lbl}>Projected spend</div>
-              <div style={{fontSize:mob?13:15,fontWeight:500,color:T.text,letterSpacing:"-0.01em"}}>${fmtRound(projectedMonthly)} <span style={{fontSize:10,fontWeight:400,color:T.text3}}>of ${fmtRound(totalIncome)}</span></div>
-            </div>
-            <div style={divV}/>
-            <div style={{...seg,flexShrink:0}}>
-              <div style={lbl}>Month end</div>
-              <div style={{fontSize:mob?13:15,fontWeight:500,color:over?T.danger:T.success,letterSpacing:"-0.01em"}}>{over?"▲ $"+fmtRound(burnDiff)+" over":"✓ $"+fmtRound(Math.abs(burnDiff))+" to spare"}</div>
-            </div>
-          </div>
-        );
-      })()}
-      {/* Income + Bills row */}
-      <div style={{display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr",gap:12,marginBottom:12}}>
-        {/* Income Sources */}
-        <div className="card-rim" style={fCard()}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-            <div style={fST}>Income Sources</div>
-            <button style={editSrc?{...editPill,color:T.accent,border:"1px solid rgba(91,140,255,0.5)",background:"rgba(91,140,255,0.14)"}:editPill} onClick={function(){setEditSrc(function(s){return !s;});}}><UIcon name="pencil" size={11}/>{editSrc?"Done":"Edit"}</button>
-          </div>
-          {sources.map(function(s){const val=srcAmounts[s.id]!==undefined?srcAmounts[s.id]:(s.amount||"");return(
-            <div key={s.id} style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
-              <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.success,opacity:0.55}}/>
-              {editSrc&&<input style={{...fInp,marginBottom:5,fontSize:11}} placeholder={"Source "+s.id} value={s.name} onChange={function(ev){updateSourceName(s.id,ev.target.value);}}/>}
-              {!editSrc&&<div style={{fontSize:11,color:T.text2,marginBottom:4}}>{s.name||"Source "+s.id}</div>}
-              <input style={{...fInp,padding:"4px 8px",fontSize:13,fontWeight:600}} type="number" step="0.01" placeholder="0.00" value={val} onBlur={function(){trk("finance.income_edit");}} onChange={function(ev){updateSourceIncome(s.id,ev.target.value);}}/>
-            </div>
-          );})}
-          <div style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
-            <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.text3,opacity:0.35}}/>
-            <div style={{fontSize:11,color:T.text2,marginBottom:4}}>Hourly rate ($/hr)</div>
-            <input style={{...fInp,padding:"4px 8px",fontSize:12}} type="number" step="0.01" placeholder="e.g. 41.58" value={hourlyRate||""} onChange={function(ev){updateHourlyRate(ev.target.value);}}/>
-          </div>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderTop:"0.5px solid "+T.border}}>
-            <span style={{fontSize:11,color:T.text2}}>Total income</span>
-            <span style={{fontSize:14,fontWeight:700,color:T.text}}>${fmtNum(totalIncome)}</span>
-          </div>
-          <div style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginTop:10,overflow:"hidden",boxShadow:weeklyDisposable<0?"0 0 10px rgba(255,107,107,0.2)":"none"}}>
-            <div style={{position:"absolute",left:0,top:0,bottom:0,width:3,borderRadius:"3px 0 0 3px",background:weeklyDisposable>=0?T.success:T.danger}}/>
-            <div><div style={{fontSize:11,color:T.text2}}>Weekly disposable</div><div style={{fontSize:9,color:T.text3,marginTop:2}}>{_sgCommit>0?"after bills, one-offs & savings ÷ 4.3 wks":"after bills & one-offs ÷ 4.3 wks"}</div></div>
-            <span style={{fontSize:14,fontWeight:700,color:T.text}}>{weeklyDisposable>=0?"$":"−$"}{fmtNum(Math.abs(weeklyDisposable))}</span>
-          </div>
-        </div>
-        {/* Upcoming Bills */}
-        <div className="card-rim" style={fCard()}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-            <div style={fST}>Upcoming Bills</div>
-            <div style={{fontSize:9,color:T.text3}}>set due day →</div>
-          </div>
-          {billsRecurring.length===0&&<div style={{fontSize:12,color:T.text3}}>No recurring bills set. Add one via Manage below.</div>}
-          {billsRecurring.slice().sort(function(a,b){return (a.dueDay||99)-(b.dueDay||99);}).map(function(b){
-            const dd=daysUntilDue(b.dueDay,month);
-            const glow=dd===null?"none":dd<0?"0 0 12px rgba(255,107,107,0.35)":dd<=5?"0 0 8px rgba(255,209,102,0.28)":"none";
-            const dueLbl=dd===null?null:dd===0?"due today":dd<0?Math.abs(dd)+"d ago":"in "+dd+"d";
-            const dueCol=dd===null?T.text3:dd<0?T.danger:dd<=5?T.warn:T.text3;
-            return(
-              <div key={b.id} style={{position:"relative",display:"flex",alignItems:"center",gap:8,padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,boxShadow:glow,marginBottom:6,overflow:"hidden"}}>
-                <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:dd!==null&&dd<0?T.danger:T.accent,opacity:dd!==null&&dd<=5?1:0.5}}/>
-                <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:12,fontWeight:600,color:T.text,marginBottom:4}}>{b.name}</div>
-                  <div style={{display:"flex",alignItems:"center",gap:5}}>
-                    <input type="number" min={1} max={31} placeholder="day" style={{...fInp,width:40,padding:"2px 5px",fontSize:10,textAlign:"center"}} value={b.dueDay||""} onChange={function(ev){updateDueDay(b.id,ev.target.value);}}/>
-                    <span style={{fontSize:9,color:T.text3}}>th</span>
-                    {dueLbl&&<span style={{fontSize:9,fontWeight:700,color:dueCol,marginLeft:2}}>{dueLbl}</span>}
-                  </div>
-                </div>
-                <div style={{textAlign:"right",flexShrink:0}}>
-                  <div style={{fontSize:13,fontWeight:700,color:T.text}}>${fmtNum(Number(b.amount))}</div>
-                  <div style={{fontSize:9,color:T.text3}}>/mo · ${fmtNum(Number(b.amount)*12/52)}/wk</div>
-                </div>
-              </div>
-            );
-          })}
-          {billsRecurring.length>0&&<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderTop:"0.5px solid "+T.border,marginTop:4}}>
-            <span style={{fontSize:11,color:T.text2}}>Total bills</span>
-            <div>
-              <span style={{fontSize:13,fontWeight:700,color:T.text}}>${fmtNum(billsMonthlyTotal)}/mo</span>
-              <span style={{fontSize:10,color:T.text3,marginLeft:8}}>${fmtNum(weeklyBills)}/wk</span>
-            </div>
-          </div>}
-        </div>
-      </div>
-      {/* Expenses card */}
-      <div className="card-rim" style={fCard()}>
+      {/* Bills & Expenses — merged list (was two separate cards: Upcoming Bills,
+          and Expenses containing its own duplicate Recurring section), one Add flow
+          for both one-off transactions and recurring bills. */}
+      <div className="card-rim" ref={glassAttach} style={fCard()}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div>
-            <div style={fST}>Expenses — {fmtM(month)}</div>
-            <div style={{fontSize:10,color:T.text3,marginTop:3}}>recurring auto-apply · one-off you log manually</div>
+            <div style={fST}>Bills & Expenses</div>
+            <div style={{fontSize:10,color:T.text3,marginTop:3}}>{fmtM(month)}</div>
           </div>
-          <button style={editPill} onClick={function(){setShowRecMgr(function(s){if(s)setEditRecId(null);return !s;});}}><UIcon name="gear" size={11}/>{showRecMgr?"Done":"Manage"}</button>
+          <button style={editPill} onClick={function(){setShowAddForm(function(s){return !s;});}}>{showAddForm?"Cancel":"+ Add"}</button>
         </div>
-        {/* Add expense form */}
-        <div style={{padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:14}}>
-          <div style={{...fStatLabel,marginBottom:8}}>Add one-off</div>
-          {mob?(<div style={{display:"flex",flexDirection:"column",gap:8}}>
-            <input style={{...fInp,padding:"10px 12px",fontSize:14}} placeholder="e.g. KFC Brimbank" value={expForm.name} onChange={function(ev){setExpForm(function(f){return{...f,name:ev.target.value};});}}/>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-              <input style={{...fInp,padding:"10px 12px",fontSize:14}} type="number" step="0.01" placeholder="Amount $" value={expForm.amount} onChange={function(ev){setExpForm(function(f){return{...f,amount:ev.target.value};});}}/>
-              <select style={{...fInp,padding:"10px 12px",fontSize:14}} value={expForm.cat} onChange={function(ev){setExpForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-            </div>
-            <button style={{...fBtnP,padding:"11px",fontSize:14,borderRadius:10}} onClick={addExpense}>+ Add</button>
-          </div>):(<div style={{display:"grid",gridTemplateColumns:"1fr 90px 105px 44px",gap:6,alignItems:"center"}}>
-            <input style={fInp} placeholder="e.g. KFC Brimbank" value={expForm.name} onChange={function(ev){setExpForm(function(f){return{...f,name:ev.target.value};});}}/>
-            <input style={fInp} type="number" step="0.01" placeholder="Amount" value={expForm.amount} onChange={function(ev){setExpForm(function(f){return{...f,amount:ev.target.value};});}}/>
-            <select style={fInp} value={expForm.cat} onChange={function(ev){setExpForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-            <button style={fBtnP} onClick={addExpense}>+</button>
-          </div>)}
-        </div>
-        {/* Skipped this month */}
+        {showAddForm&&<div style={{padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:14}}>
+          <div style={mob?{display:"flex",flexDirection:"column",gap:8}:{display:"grid",gridTemplateColumns:"1fr 90px 105px",gap:6,alignItems:"center"}}>
+            <input style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} placeholder="e.g. KFC Brimbank" value={addForm.name} onChange={function(ev){setAddForm(function(f){return{...f,name:ev.target.value};});}}/>
+            <input style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} type="number" step="0.01" placeholder="Amount $" value={addForm.amount} onChange={function(ev){setAddForm(function(f){return{...f,amount:ev.target.value};});}}/>
+            <select style={mob?{...fInp,padding:"10px 12px",fontSize:14}:fInp} value={addForm.cat} onChange={function(ev){setAddForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:14,marginTop:10,flexWrap:"wrap"}}>
+            <label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:T.text2,cursor:"pointer"}}>
+              <input type="radio" name="addRepeats" checked={!addForm.repeats} onChange={function(){setAddForm(function(f){return{...f,repeats:false};});}}/> One-off
+            </label>
+            <label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:T.text2,cursor:"pointer"}}>
+              <input type="radio" name="addRepeats" checked={addForm.repeats} onChange={function(){setAddForm(function(f){return{...f,repeats:true,cat:f.cat==="Other"?"Bills":f.cat};});}}/> Repeats monthly
+            </label>
+            {addForm.repeats&&<input type="number" min={1} max={31} placeholder="due day" style={{...fInp,width:90,padding:"6px 8px",fontSize:12}} value={addForm.dueDay} onChange={function(ev){setAddForm(function(f){return{...f,dueDay:ev.target.value};});}}/>}
+          </div>
+          <button style={{...fBtnP,marginTop:10,width:"100%",justifyContent:"center"}} onClick={submitAdd}>{addForm.repeats?"+ Add recurring bill":"+ Add expense"}</button>
+        </div>}
         {skippedThisMonth.length>0&&<div style={{marginBottom:10,padding:"6px 10px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border}}>
           <div style={{fontSize:9,color:T.text3,marginBottom:6}}>SKIPPED THIS MONTH — tap to restore</div>
           {skippedThisMonth.map(function(t){return(<button key={t.id} onClick={function(){restoreRecurring(t.id);}} style={{...editPill,marginRight:4,marginBottom:4,fontSize:10,textDecoration:"line-through",color:T.text3}}>{t.name}</button>);})}
         </div>}
-        {/* Recurring rows — edit inline (no separate Manage card) */}
-        {(recurringThisMonth.length>0||showRecMgr)&&<div style={{marginBottom:12}}>
-          <div style={{...fStatLabel,marginBottom:6}}>Recurring</div>
-          {recurringThisMonth.map(function(e){
-            if(showRecMgr&&editRecId===e.id){return(
-              <div key={e.id||e.name} style={mob?{display:"flex",flexDirection:"column",gap:6,marginBottom:8,padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border}:{display:"grid",gridTemplateColumns:"1fr 90px 100px 50px 36px 36px",gap:5,marginBottom:6,alignItems:"center"}}>
-                <input style={fInp} placeholder="Name" value={editRecForm.name} onChange={function(ev){setEditRecForm(function(f){return{...f,name:ev.target.value};});}}/>
-                <input style={fInp} type="number" step="0.01" placeholder="$/mo" value={editRecForm.amount} onChange={function(ev){setEditRecForm(function(f){return{...f,amount:ev.target.value};});}}/>
-                <select style={fInp} value={editRecForm.cat} onChange={function(ev){setEditRecForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-                <input style={fInp} type="number" min={1} max={31} placeholder="due day" value={editRecForm.dueDay||""} onChange={function(ev){setEditRecForm(function(f){return{...f,dueDay:ev.target.value};});}}/>
-                <div style={mob?{display:"flex",gap:6}:{display:"contents"}}>
-                  <button style={mob?{...fBtnP,flex:1}:fBtnP} onClick={saveEditRec}>{mob?"Save ✓":"✓"}</button>
-                  <button style={mob?{...editPill,flex:1,textAlign:"center"}:editPill} onClick={function(){setEditRecId(null);}}>{mob?"Cancel":"✕"}</button>
-                </div>
-              </div>
-            );}
-            return(
-            <div key={e.id||e.name} style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
-              <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.accent,opacity:0.6}}/>
-              <div style={{display:"flex",alignItems:"center",gap:6}}>
-                <div><div style={{fontSize:12,color:T.text}}>{e.name}</div><div style={{fontSize:9,color:CAT_COL[e.cat]}}>{e.cat}{e.dueDay?" · due "+e.dueDay+"th":""}</div></div>
-              </div>
-              <div style={{display:"flex",alignItems:"center",gap:10}}>
-                <span style={{fontSize:12,fontWeight:600,color:T.text}}>−${fmtNum(Number(e.amount))}</span>
-                {showRecMgr&&<button onClick={function(){var base=recurringTemplates.find(function(t){return t.id===e.id;})||e;setEditRecId(e.id);setEditRecForm({name:base.name,amount:base.amount,cat:base.cat,dueDay:base.dueDay||""});}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",display:"flex",alignItems:"center",padding:2}}><UIcon name="pencil" size={13}/></button>}
-                <button onClick={function(){skipRecurring(e.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:10}}>skip</button>
-                {showRecMgr&&<button onClick={function(){deleteTemplate(e.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:16,lineHeight:1}}>×</button>}
-              </div>
-            </div>
-          );})}
-          {recurringThisMonth.length===0&&showRecMgr&&<div style={{fontSize:11,color:T.text3,padding:"4px 0 8px"}}>No recurring entries yet — add one below.</div>}
-          {showRecMgr&&<div style={{marginTop:8,paddingTop:10,borderTop:"0.5px solid "+T.border}}>
-            <div style={{...fStatLabel,marginBottom:8}}>Add recurring</div>
-            <div style={mob?{display:"flex",flexDirection:"column",gap:6}:{display:"grid",gridTemplateColumns:"1fr 80px 100px 50px 44px",gap:6,alignItems:"center"}}>
-              <input style={fInp} placeholder="Name" value={recForm.name} onChange={function(ev){setRecForm(function(f){return{...f,name:ev.target.value};});}}/>
-              <input style={fInp} type="number" step="0.01" placeholder="$/mo" value={recForm.amount} onChange={function(ev){setRecForm(function(f){return{...f,amount:ev.target.value};});}}/>
-              <select style={fInp} value={recForm.cat} onChange={function(ev){setRecForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-              <input style={fInp} type="number" min={1} max={31} placeholder={mob?"due day of month":"day"} title="Due day of month" value={recForm.dueDay||""} onChange={function(ev){setRecForm(function(f){return{...f,dueDay:ev.target.value};});}}/>
-              <button style={mob?{...fBtnP,padding:"10px",justifyContent:"center"}:fBtnP} onClick={addRecurring}>{mob?"+ Add recurring":"+"}</button>
-            </div>
-          </div>}
-        </div>}
-        {/* One-off rows */}
-        <div>
-          <div style={{...fStatLabel,marginBottom:6}}>One-off</div>
-          {oneOffThisMonth.length===0&&<div style={{fontSize:11,color:T.text3,padding:"6px 0"}}>Nothing added yet — use the form above</div>}
-          {oneOffThisMonth.map(function(e){
-            if(editExpId===e.id){return mob?(<div key={e.id} style={{display:"flex",flexDirection:"column",gap:8,marginBottom:8,padding:"10px 12px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border}}>
-              <input style={{...fInp,padding:"10px 12px",fontSize:14}} value={editExpForm.name} onChange={function(ev){setEditExpForm(function(f){return{...f,name:ev.target.value};});}}/>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-                <input style={{...fInp,padding:"10px 12px",fontSize:14}} type="number" step="0.01" value={editExpForm.amount} onChange={function(ev){setEditExpForm(function(f){return{...f,amount:ev.target.value};});}}/>
-                <select style={{...fInp,padding:"10px 12px",fontSize:14}} value={editExpForm.cat} onChange={function(ev){setEditExpForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-                <button style={{...fBtnP,padding:"10px",fontSize:14,borderRadius:10}} onClick={saveEditExp}>Save ✓</button>
-                <button style={{...editPill,padding:"10px",fontSize:14,borderRadius:10,textAlign:"center"}} onClick={function(){setEditExpId(null);}}>Cancel</button>
-              </div>
-            </div>):(<div key={e.id} style={{display:"grid",gridTemplateColumns:"1fr 90px 105px 44px 36px",gap:5,marginBottom:6,alignItems:"center"}}>
-              <input style={fInp} value={editExpForm.name} onChange={function(ev){setEditExpForm(function(f){return{...f,name:ev.target.value};});}}/>
-              <input style={fInp} type="number" step="0.01" value={editExpForm.amount} onChange={function(ev){setEditExpForm(function(f){return{...f,amount:ev.target.value};});}}/>
-              <select style={fInp} value={editExpForm.cat} onChange={function(ev){setEditExpForm(function(f){return{...f,cat:ev.target.value};});}}>{CATS.map(function(c){return<option key={c}>{c}</option>;})}</select>
-              <button style={fBtnP} onClick={saveEditExp}>✓</button>
-              <button style={editPill} onClick={function(){setEditExpId(null);}}>✕</button>
-            </div>);}
-            return(<div key={e.id} style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
-              <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.warn,opacity:0.6}}/>
-              <div><div style={{fontSize:12,color:T.text}}>{e.name}</div><div style={{fontSize:9,color:CAT_COL[e.cat]}}>{e.cat}</div></div>
-              <div style={{display:"flex",alignItems:"center",gap:8}}>
-                <span style={{fontSize:12,fontWeight:600,color:T.text}}>−${fmtNum(Number(e.amount))}</span>
-                <button onClick={function(){setEditExpId(e.id);setEditExpForm({name:e.name,amount:e.amount,cat:e.cat});}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",display:"flex",alignItems:"center",padding:2}}><UIcon name="pencil" size={13}/></button>
-                <button onClick={function(){removeOneOff(e.id);}} style={{background:"none",border:"none",color:T.text3,cursor:"pointer",fontSize:16,lineHeight:1}}>×</button>
-              </div>
-            </div>);
-          })}
-        </div>
+        {allThisMonth.length===0&&<div style={{fontSize:12,color:T.text2}}>Nothing added yet — use + Add above</div>}
+        {sortedRows.map(function(item){return renderExpenseRow(item);})}
         {allThisMonth.length>0&&<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",marginTop:8,borderTop:"0.5px solid "+T.border}}>
-          <span style={{fontSize:11,fontWeight:700,color:T.text}}>Total expenses</span>
+          <span style={{fontSize:11,fontWeight:700,color:T.text}}>Total this month</span>
           <span style={{fontSize:14,fontWeight:700,color:T.text}}>−${fmtNum(totalExpenses)}</span>
         </div>}
       </div>
-      {/* Recurring manager removed — recurring entries now edit inline in the Expenses card above. */}
       {/* Savings Goal */}
-      <div className="card-rim" style={fCard()}>
+      <div className="card-rim" ref={glassAttach} style={fCard()}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div>
             <div style={fST}>{sg.name||"Savings Goal"}</div>
@@ -846,7 +732,7 @@ function FinanceSection({data,onUpdate,mob}){
           </div>
           :<div>
             <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(3,1fr)",gap:10,marginBottom:14}}>
-              <div style={{...fGlassMini,padding:"14px 16px",borderBottom:"1.5px solid rgba(91,140,255,0.45)",boxShadow:"inset 0 -10px 22px rgba(91,140,255,0.14),"+cardShadowSoft}}>
+              <div style={{...fGlassMini,padding:"14px 16px",borderBottom:"1.5px solid rgba(255,159,252,0.45)",boxShadow:"inset 0 -10px 22px rgba(255,159,252,0.14),"+cardShadowSoft}}>
                 <div style={{...fStatLabel,marginBottom:4}}>Remaining</div>
                 <div style={{fontSize:mob?18:22,fontWeight:500,letterSpacing:"-0.02em",color:T.text,lineHeight:1.05,fontVariantNumeric:"tabular-nums"}}>${fmtRound(sgRemaining)}</div>
                 <div style={{fontSize:10,color:T.text3,marginTop:4}}>${fmtRound(sgCurrent)} of ${fmtRound(sgTarget)} saved</div>
@@ -872,6 +758,76 @@ function FinanceSection({data,onUpdate,mob}){
             </div>
           </div>
         }
+      </div>
+      {/* Details — income sources, hourly rate, burn rate, full disposable-income
+          breakdown. Collapsed by default; everything a power user wants without
+          it being on-screen every day. */}
+      <div className="card-rim" ref={glassAttach} style={fCard()}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer"}} onClick={function(){setShowDetails(function(s){return !s;});}}>
+          <div style={fST}>Details</div>
+          <span style={{fontSize:11,color:T.text3}}>{showDetails?"Hide ▲":"Show ▼"}</span>
+        </div>
+        {showDetails&&<div style={{marginTop:14}}>
+          <div style={{marginBottom:16}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+              <div style={fStatLabel}>Income sources</div>
+              <button style={editSrc?{...editPill,color:T.accent,border:"1px solid rgba(255,159,252,0.5)",background:"rgba(255,159,252,0.14)"}:editPill} onClick={function(){setEditSrc(function(s){return !s;});}}><UIcon name="pencil" size={11}/>{editSrc?"Done":"Edit"}</button>
+            </div>
+            {sources.map(function(s){const val=srcAmounts[s.id]!==undefined?srcAmounts[s.id]:(s.amount||"");return(
+              <div key={s.id} style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
+                <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.success,opacity:0.55}}/>
+                {editSrc&&<input style={{...fInp,marginBottom:5,fontSize:11}} placeholder={"Source "+s.id} value={s.name} onChange={function(ev){updateSourceName(s.id,ev.target.value);}}/>}
+                {!editSrc&&<div style={{fontSize:11,color:T.text2,marginBottom:4}}>{s.name||"Source "+s.id}</div>}
+                <input style={{...fInp,padding:"4px 8px",fontSize:13,fontWeight:600}} type="number" step="0.01" placeholder="0.00" value={val} onBlur={function(){trk("finance.income_edit");}} onChange={function(ev){updateSourceIncome(s.id,ev.target.value);}}/>
+              </div>
+            );})}
+            <div style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,overflow:"hidden"}}>
+              <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.text3,opacity:0.35}}/>
+              <div style={{fontSize:11,color:T.text2,marginBottom:4}}>Hourly rate ($/hr)</div>
+              <input style={{...fInp,padding:"4px 8px",fontSize:12}} type="number" step="0.01" placeholder="e.g. 41.58" value={hourlyRate||""} onChange={function(ev){updateHourlyRate(ev.target.value);}}/>
+            </div>
+          </div>
+          {isCurrentMonth&&totalExpenses>0&&(function(){
+            var over=burnDiff>0;
+            var edgeRgb=over?"255,107,107":"105,240,174";
+            var edgeSt={borderBottom:"1.5px solid rgba("+edgeRgb+",0.45)",boxShadow:"inset 0 -10px 22px rgba("+edgeRgb+",0.13),"+cardShadowSoft};
+            var divV={width:1,flexShrink:0,alignSelf:"stretch",background:"rgba(255,255,255,0.07)"};
+            var seg={padding:mob?"10px 12px":"11px 18px"};
+            var lbl={fontSize:9,fontWeight:600,color:T.text3,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:4};
+            return(
+              <div style={{display:"flex",...fGlassMini,overflow:"hidden",marginBottom:16,...edgeSt}}>
+                <div style={{...seg,flex:1}}>
+                  <div style={lbl}>Daily avg</div>
+                  <div style={{fontSize:mob?13:15,fontWeight:500,color:T.text,letterSpacing:"-0.01em"}}>${fmtRound(dailyRate)}/day</div>
+                </div>
+                <div style={divV}/>
+                <div style={{...seg,flex:2}}>
+                  <div style={lbl}>Projected spend</div>
+                  <div style={{fontSize:mob?13:15,fontWeight:500,color:T.text,letterSpacing:"-0.01em"}}>${fmtRound(projectedMonthly)} <span style={{fontSize:10,fontWeight:400,color:T.text3}}>of ${fmtRound(totalIncome)}</span></div>
+                </div>
+                <div style={divV}/>
+                <div style={{...seg,flexShrink:0}}>
+                  <div style={lbl}>Month end</div>
+                  <div style={{fontSize:mob?13:15,fontWeight:500,color:over?T.danger:T.success,letterSpacing:"-0.01em"}}>{over?"▲ $"+fmtRound(burnDiff)+" over":"✓ $"+fmtRound(Math.abs(burnDiff))+" to spare"}</div>
+                </div>
+              </div>
+            );
+          })()}
+          <div style={{paddingTop:12,borderTop:"0.5px solid "+T.border}}>
+            <div style={{...fStatLabel,marginBottom:8}}>Breakdown</div>
+            {[{label:"Income",val:totalIncome},{label:"Bills",val:-billsMonthlyTotal},{label:"One-off spending",val:-oneOffTotal}].concat(_sgCommit>0?[{label:"Savings commitment",val:-_sgCommit}]:[]).map(function(row){return(
+              <div key={row.label} style={{display:"flex",justifyContent:"space-between",padding:"5px 0",fontSize:12,color:T.text2}}>
+                <span>{row.label}</span><span style={{fontWeight:600,color:row.val<0?T.text2:T.text}}>{row.val<0?"−":""}${fmtNum(Math.abs(row.val))}</span>
+              </div>
+            );})}
+            <div style={{display:"flex",justifyContent:"space-between",padding:"8px 0 0",marginTop:4,borderTop:"0.5px solid "+T.border,fontSize:12,fontWeight:700,color:T.text}}>
+              <span>Disposable left</span><span>{disposableLeft>=0?"$":"−$"}{fmtNum(Math.abs(disposableLeft))}</span>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",padding:"6px 0 0",fontSize:11,color:T.text3}}>
+              <span>Weekly disposable</span><span>{weeklyDisposable>=0?"$":"−$"}{fmtNum(Math.abs(weeklyDisposable))}/wk</span>
+            </div>
+          </div>
+        </div>}
       </div>
     </div>
   );
@@ -929,7 +885,7 @@ function ShoppingSection({data,onUpdate,mob}){
       </div>
       {bought.length>0&&<button style={editPill} onClick={clearBought}>Clear bought</button>}
     </div>
-    <div className="card-rim" style={PCARD}>
+    <div className="card-rim" ref={glassAttach} style={PCARD}>
       <div style={{display:"flex",gap:8,marginBottom:(todo.length||bought.length)?14:0}}>
         <input value={inp} onChange={function(e){setInp(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter")add();}} placeholder="Add an item…" style={PINP}/>
         <button style={btnGlassP} onClick={add}>Add</button>
@@ -950,7 +906,7 @@ function ShoppingHomeCard({items,onUpdate,onOpen,cardStyle,mob}){
   var todo=list.filter(function(x){return !x.done;});
   function add(){var v=inp.trim();if(!v)return;onUpdate(list.concat([{id:nid("shp"),key:null,text:v,detail:"",source:"",done:false,addedAt:todayStr()}]));setInp("");}
   function toggle(id){onUpdate(list.map(function(x){return x.id!==id?x:{...x,done:!x.done};}));}
-  return <div className="card-rim" style={{...(cardStyle||PCARD),breakInside:"avoid"}}>
+  return <div className="card-rim" ref={glassAttach} style={{...(cardStyle||PCARD),breakInside:"avoid"}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
       <div style={{display:"flex",alignItems:"center",gap:7}}>
         <span style={{color:T.accent,display:"flex"}}><NavGlyph name="Shopping" size={15}/></span>
@@ -1059,12 +1015,39 @@ function App(){
       });
       raf=anyActive?requestAnimationFrame(tick):null;
     }
+    // BorderGlow-style directional edge glow, layered onto .card-rim via injected spans
+    // (see dashboard.css "BorderGlow interaction retrofit" — .card-rim's own ::before/::after
+    // are already used by the spotlight/rim-light above, so this uses two real child spans instead).
+    function ensureBorderGlowLayers(el){
+      if(el.querySelector(':scope>.bg-ring'))return;
+      var ring=document.createElement('span');ring.className='bg-ring';ring.setAttribute('aria-hidden','true');
+      var bloom=document.createElement('span');bloom.className='bg-bloom';bloom.setAttribute('aria-hidden','true');
+      el.appendChild(ring);el.appendChild(bloom);
+    }
     function onMove(e){
       var el=e.target.closest('.card-rim,.glow-item');
       if(!el)return;
       var r=el.getBoundingClientRect();
       targets.set(el,{tx:(e.clientX-r.left)/r.width*100,ty:(e.clientY-r.top)/r.height*100});
       if(!raf)raf=requestAnimationFrame(tick);
+
+      if(el.classList.contains('card-rim')){
+        ensureBorderGlowLayers(el);
+        var cx=r.width/2,cy=r.height/2;
+        var px=e.clientX-r.left,py=e.clientY-r.top;
+        var dx=px-cx,dy=py-cy;
+        var kx=dx!==0?cx/Math.abs(dx):Infinity;
+        var ky=dy!==0?cy/Math.abs(dy):Infinity;
+        var edge=Math.min(Math.max(1/Math.min(kx,ky),0),1);
+        var angle=0;
+        if(dx!==0||dy!==0){
+          var deg=Math.atan2(dy,dx)*(180/Math.PI)+90;
+          if(deg<0)deg+=360;
+          angle=deg;
+        }
+        el.style.setProperty('--bg-edge',(edge*100).toFixed(2));
+        el.style.setProperty('--bg-angle',angle.toFixed(2)+'deg');
+      }
     }
     document.addEventListener('mousemove',onMove);
     return function(){document.removeEventListener('mousemove',onMove);if(raf)cancelAnimationFrame(raf);};
@@ -1107,6 +1090,16 @@ function App(){
 
   // Listen for auth state — sets DASH_DOC to users/{uid} once signed in
   useEffect(function(){
+    // LOCAL DEV ONLY — hostname-gated bypass so Jayden can preview without a Google account.
+    // Skips sign-in on localhost/127.0.0.1, injects a fake "Maya" user, keeps DASH_DOC=null so
+    // Firestore is never touched (data lives only in this browser's localStorage). Cannot activate
+    // on the live GitHub Pages site (hostname check). Not committed — local working tree only.
+    if(location.hostname==="localhost"||location.hostname==="127.0.0.1"){
+      window.DASH_DOC=null;
+      setAuthUser({uid:"local-dev",displayName:"Maya",photoURL:null});
+      setAuthLoading(false);
+      return;
+    }
     // Persist the session locally (helps iOS Safari stay signed in) and complete any
     // redirect-based sign-in started on mobile (where popups are unreliable / blocked).
     // setPersistence returns a promise — chain (don't try/catch) so a rejected persistence write
@@ -1297,7 +1290,7 @@ function App(){
   function typeBadge(type){
     if(type==="IN-CLASS")return{label:"IN-CLASS",bg:"rgba(255,154,60,0.12)",color:"#ffb06a",border:"rgba(255,154,60,0.28)"};
     if(type==="EXAM")return{label:"EXAM",bg:"rgba(255,107,107,0.12)",color:"#ff9090",border:"rgba(255,107,107,0.28)"};
-    if(type==="SUBMISSION")return{label:"SUBMISSION",bg:"rgba(91,140,255,0.12)",color:"#8eb4ff",border:"rgba(91,140,255,0.28)"};
+    if(type==="SUBMISSION")return{label:"SUBMISSION",bg:"rgba(255,159,252,0.12)",color:"#ffb0f5",border:"rgba(255,159,252,0.28)"};
     return{label:"ASSESSMENT",bg:"rgba(255,209,102,0.12)",color:"#ffd166",border:"rgba(255,209,102,0.28)"};
   }
   // Upcoming pulls from structured assessments — no GCal keyword matching needed
@@ -1453,10 +1446,10 @@ function App(){
         <div>
           <div style={{display:"flex",gap:4,overflowX:"auto",paddingBottom:6,marginBottom:12}}>
             {weekDates.map(function(d,di){const ds=dStr(d);const isTdy=ds===todayStr();const isActive=ds===activeDay;const hasEv=visibleGcalEvents.some(function(ev){return ev.date===ds;});return(
-              <button key={di} onClick={function(){setActiveDay(ds);}} style={{flex:"0 0 auto",minWidth:44,padding:"8px 6px",borderRadius:12,border:isActive?"1px solid "+T.accent:"0.5px solid rgba(255,255,255,0.08)",background:isActive?T.accentBg:isTdy?"rgba(91,140,255,0.06)":"rgba(255,255,255,0.02)",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3,boxShadow:isActive?"0 0 12px rgba(91,140,255,0.2)":"none",transition:"background 0.12s,border 0.12s,box-shadow 0.12s"}}>
+              <button key={di} onClick={function(){setActiveDay(ds);}} style={{flex:"0 0 auto",minWidth:44,padding:"8px 6px",borderRadius:12,border:isActive?"1px solid "+T.accent:"0.5px solid rgba(255,255,255,0.08)",background:isActive?T.accentBg:isTdy?"rgba(255,159,252,0.06)":"rgba(255,255,255,0.02)",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3,boxShadow:isActive?"0 0 12px rgba(255,159,252,0.2)":"none",transition:"background 0.12s,border 0.12s,box-shadow 0.12s"}}>
                 <span style={{fontSize:9,color:isTdy?T.accent:T.text3,fontWeight:700,letterSpacing:"0.04em"}}>{DAYS[di]}</span>
-                <span style={{fontSize:16,fontWeight:700,color:isTdy?T.accent:isActive?T.text:T.text2,width:26,height:26,borderRadius:"50%",background:isTdy&&!isActive?"rgba(91,140,255,0.15)":"transparent",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:isTdy?"0 0 8px rgba(91,140,255,0.25)":"none"}}>{d.getDate()}</span>
-                {hasEv&&<div style={{width:4,height:4,borderRadius:"50%",background:isActive?T.accent:"rgba(91,140,255,0.45)"}}/>}
+                <span style={{fontSize:16,fontWeight:700,color:isTdy?T.accent:isActive?T.text:T.text2,width:26,height:26,borderRadius:"50%",background:isTdy&&!isActive?"rgba(255,159,252,0.15)":"transparent",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:isTdy?"0 0 8px rgba(255,159,252,0.25)":"none"}}>{d.getDate()}</span>
+                {hasEv&&<div style={{width:4,height:4,borderRadius:"50%",background:isActive?T.accent:"rgba(255,159,252,0.45)"}}/>}
               </button>
             );})}
           </div>
@@ -1495,17 +1488,17 @@ function App(){
             const timedEvs=visibleGcalEvents.filter(function(ev){return ev.date===ds&&!ev.allDay;});
             const allDayEvs=visibleGcalEvents.filter(function(ev){return ev.date===ds&&ev.allDay;});
             const isSchedTarget=!!scheduleTaskId;
-            return(<div key={di} style={{display:"flex",flexDirection:"column",cursor:isSchedTarget?"crosshair":"pointer",borderRadius:6,background:isTdy?"rgba(91,140,255,0.05)":isSchedTarget?"rgba(91,140,255,0.04)":"transparent",outline:isSchedTarget?"1.5px dashed "+T.accent:"none",transition:"background 0.1s"}} onClick={function(){if(isSchedTarget){openSchedulePicker(scheduleTaskId,ds);}else{setActiveDay(ds);}}}>
+            return(<div key={di} style={{display:"flex",flexDirection:"column",cursor:isSchedTarget?"crosshair":"pointer",borderRadius:6,background:isTdy?"rgba(255,159,252,0.05)":isSchedTarget?"rgba(255,159,252,0.04)":"transparent",outline:isSchedTarget?"1.5px dashed "+T.accent:"none",transition:"background 0.1s"}} onClick={function(){if(isSchedTarget){openSchedulePicker(scheduleTaskId,ds);}else{setActiveDay(ds);}}}>
               <div style={{textAlign:"center",marginBottom:2,padding:"3px 0",borderRadius:6,background:activeDay===ds&&!isTdy?T.accentBg:"transparent"}}>
                 <div style={{fontSize:8,color:isTdy?T.accent:T.text3,fontWeight:isTdy?700:400,letterSpacing:"0.04em"}}>{DAYS[di]}</div>
-                <div style={{fontSize:10,fontWeight:700,color:isTdy?"#fff":isPast?T.text3:T.text,width:18,height:18,borderRadius:"50%",background:isTdy?"#5b8cff":"transparent",display:"flex",alignItems:"center",justifyContent:"center",margin:"2px auto",boxShadow:isTdy?"0 0 8px rgba(91,140,255,0.55)":"none"}}>{d.getDate()}</div>
+                <div style={{fontSize:10,fontWeight:700,color:isTdy?"#fff":isPast?T.text3:T.text,width:18,height:18,borderRadius:"50%",background:isTdy?"#FF9FFC":"transparent",display:"flex",alignItems:"center",justifyContent:"center",margin:"2px auto",boxShadow:isTdy?"0 0 8px rgba(255,159,252,0.55)":"none"}}>{d.getDate()}</div>
                 {allDayEvs.map(function(ev){return<div key={ev.id} style={{fontSize:6,background:ev.calColor+"20",borderLeft:"2px solid "+ev.calColor,borderRadius:2,padding:"0 2px",color:ev.calColor,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",marginTop:1}}>{ev.title.slice(0,10)}</div>;})}
               </div>
               <div style={{position:"relative",height:totalH,borderLeft:"0.5px solid rgba(255,255,255,0.06)",opacity:isPast?0.45:1}}>
                 {hours.map(function(h){return<div key={h} style={{position:"absolute",top:(h-minH)*60*PPM,left:0,right:0,borderTop:"0.5px solid rgba(255,255,255,0.05)"}}/>;} )}
                 {isTdy&&nowMins>=minH*60&&nowMins<=maxH*60&&<div style={{position:"absolute",top:(nowMins-minH*60)*PPM,left:0,right:0,borderTop:"1.5px solid "+T.danger,zIndex:10,boxShadow:"0 0 4px rgba(255,107,107,0.5)"}}><div style={{position:"absolute",left:-3,top:-3,width:6,height:6,borderRadius:"50%",background:T.danger,boxShadow:"0 0 6px "+T.danger}}/></div>}
                 {timedEvs.map(function(ev){const col=evColor(ev);const tp=parseTimes(ev.time);return(<div key={ev.id} style={{position:"absolute",top:(tp.start-minH*60)*PPM,left:1,right:1,height:Math.max((tp.end-tp.start)*PPM,10),borderRadius:3,background:col+"18",borderLeft:"2px solid "+col,padding:"1px 3px",overflow:"hidden",boxSizing:"border-box",zIndex:5}}><div style={{fontSize:6.5,fontWeight:700,color:col,whiteSpace:"nowrap",overflow:"hidden"}}>{evLabel(ev)}</div></div>);})}
-                {data.personal.tasks.filter(function(t){return t.scheduledDate===ds&&t.scheduledTime;}).map(function(t){const sm=toMins(t.scheduledTime);const em=sm+(t.scheduledDuration||60);const isDone=!!t.done;return(<div key={"sched_"+t.id} title={(isDone?"✓ Done · ":"")+t.name+" · "+t.scheduledTime+" ("+(t.scheduledDuration||60)+"min)"} style={{position:"absolute",top:Math.max((sm-minH*60)*PPM,0),left:1,right:1,height:Math.max((em-sm)*PPM,10),borderRadius:3,background:isDone?"rgba(105,240,174,0.14)":"rgba(91,140,255,0.18)",border:isDone?"1px solid rgba(105,240,174,0.55)":"1px dashed rgba(91,140,255,0.65)",padding:"1px 3px",overflow:"hidden",boxSizing:"border-box",zIndex:6,cursor:"pointer",opacity:isDone?0.7:1}} onClick={function(e){e.stopPropagation();openSchedulePicker(t.id,t.scheduledDate,t.scheduledTime,t.scheduledDuration);}}><div style={{fontSize:6.5,fontWeight:700,color:isDone?T.success:T.accent,whiteSpace:"nowrap",overflow:"hidden",textDecoration:isDone?"line-through":"none"}}>{isDone?"✓ ":""}{t.name}</div></div>);})}
+                {data.personal.tasks.filter(function(t){return t.scheduledDate===ds&&t.scheduledTime;}).map(function(t){const sm=toMins(t.scheduledTime);const em=sm+(t.scheduledDuration||60);const isDone=!!t.done;return(<div key={"sched_"+t.id} title={(isDone?"✓ Done · ":"")+t.name+" · "+t.scheduledTime+" ("+(t.scheduledDuration||60)+"min)"} style={{position:"absolute",top:Math.max((sm-minH*60)*PPM,0),left:1,right:1,height:Math.max((em-sm)*PPM,10),borderRadius:3,background:isDone?"rgba(105,240,174,0.14)":"rgba(255,159,252,0.18)",border:isDone?"1px solid rgba(105,240,174,0.55)":"1px dashed rgba(255,159,252,0.65)",padding:"1px 3px",overflow:"hidden",boxSizing:"border-box",zIndex:6,cursor:"pointer",opacity:isDone?0.7:1}} onClick={function(e){e.stopPropagation();openSchedulePicker(t.id,t.scheduledDate,t.scheduledTime,t.scheduledDuration);}}><div style={{fontSize:6.5,fontWeight:700,color:isDone?T.success:T.accent,whiteSpace:"nowrap",overflow:"hidden",textDecoration:isDone?"line-through":"none"}}>{isDone?"✓ ":""}{t.name}</div></div>);})}
               </div>
             </div>);
           })}
@@ -1522,7 +1515,7 @@ function App(){
   // ── Mock design-language helpers (Sapphire glass) ──
   const eyebrow={fontSize:11,fontWeight:600,letterSpacing:"0.1em",textTransform:"uppercase",color:T.accent};
   const sectLabel={fontSize:11,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",color:"rgba(255,255,255,0.42)",marginBottom:14};
-  const pill={fontSize:10,fontWeight:700,padding:"2px 9px",borderRadius:999,background:"rgba(91,140,255,0.16)",color:T.accentSoft||"#8fb0ff",border:"1px solid rgba(120,150,255,0.4)"};
+  const pill={fontSize:10,fontWeight:700,padding:"2px 9px",borderRadius:999,background:"rgba(255,159,252,0.16)",color:T.accentSoft||"#ffb0f5",border:"1px solid rgba(255,150,245,0.4)"};
   const glassMini={background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",border:"1px solid rgba(255,255,255,0.10)",borderRadius:12,boxShadow:cardShadowSoft};
   const tagStyle={academic:{background:"rgba(55,138,221,0.18)",color:"#7eb3e8"},health:{background:"rgba(59,109,17,0.22)",color:"#8ac571"},finance:{background:"rgba(186,117,23,0.22)",color:"#e8b970"},career:{background:"rgba(127,119,221,0.22)",color:"#b3acff"},personal:{background:"rgba(136,135,128,0.22)",color:"#b4b3ac"}};
   function getTagStyle(area){return tagStyle[(area||"personal").toLowerCase()]||tagStyle.personal;}
@@ -1537,7 +1530,7 @@ function App(){
 
   // Login screen — shown until Google sign-in completes
   if(!authUser){return(
-    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(ellipse 70% 55% at 82% 8%,rgba(40,90,210,0.30) 0%,transparent 60%),radial-gradient(ellipse 65% 60% at 12% 92%,rgba(20,40,120,0.34) 0%,transparent 62%),#0a0a0a",fontFamily:"'Geist',system-ui,sans-serif"}}>
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(ellipse 70% 55% at 82% 8%,rgba(210,40,190,0.30) 0%,transparent 60%),radial-gradient(ellipse 65% 60% at 12% 92%,rgba(110,15,120,0.34) 0%,transparent 62%),#0a0a0a",fontFamily:"'Geist',system-ui,sans-serif"}}>
       <div style={{background:"rgba(255,255,255,0.07)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",border:"0.5px solid rgba(255,255,255,0.16)",borderRadius:20,padding:"40px 36px",textAlign:"center",maxWidth:340,width:"90%",boxShadow:"0 8px 40px rgba(0,0,0,0.5)"}}>
         <div style={{display:"flex",justifyContent:"center",color:T.accent,marginBottom:8}}><UIcon name="sparkle" size={30}/></div>
         <div style={{fontSize:20,fontWeight:700,color:T.text,marginBottom:6}}>Maya's Dashboard</div>
@@ -1562,6 +1555,7 @@ function App(){
 
   return(
     <div className="dashboard-reveal" style={{fontFamily:"'Geist',system-ui,sans-serif",minHeight:"100vh",background:"transparent",color:T.text,position:"relative",boxSizing:"border-box",paddingLeft:mob?0:(navCollapsed?80:230),transition:"padding-left 0.22s cubic-bezier(0.23,1,0.32,1)"}}>
+      {window.LightPillar&&<div className="light-pillar-bg"><LightPillar topColor="#5227FF" bottomColor="#FF9FFC" intensity={1.0} rotationSpeed={0.3} glowAmount={0.002} pillarWidth={3.7} pillarHeight={0.4} noiseIntensity={0.5} pillarRotation={25} interactive={false} mixBlendMode="screen" quality="high"/></div>}
       {/* Status info lives in the sidebar sync dot + Logs button */}
       {/* Full monitoring panel modal */}
       {/* Toast notification — auto-dismisses after 3.5s, never blocks interaction */}
@@ -1589,7 +1583,7 @@ function App(){
       {!mob&&<nav style={{position:"fixed",left:0,top:0,bottom:0,width:navCollapsed?68:218,zIndex:50,display:"flex",flexDirection:"column",padding:navCollapsed?"18px 10px":"18px 14px",gap:3,background:cardBg,backdropFilter:"blur(24px) saturate(1.4)",WebkitBackdropFilter:"blur(24px) saturate(1.4)",borderRight:"1px solid rgba(255,255,255,0.10)",boxShadow:"8px 0 32px rgba(0,0,0,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",transition:"width 0.22s cubic-bezier(0.23,1,0.32,1)",overflowY:"auto",overflowX:"hidden"}}>
         {/* Rail header — avatar, name, sync dot */}
         <div style={{display:"flex",alignItems:"center",gap:10,padding:navCollapsed?"0 0 16px":"2px 4px 16px",borderBottom:"0.5px solid rgba(255,255,255,0.08)",marginBottom:10,justifyContent:navCollapsed?"center":"flex-start"}}>
-          <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,overflow:"hidden",background:"linear-gradient(135deg,#5b8cff,#3a5fcc)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:"#fff"}}>{authUser&&authUser.photoURL?<img src={authUser.photoURL} alt="" style={{width:34,height:34,borderRadius:"50%"}}/>:"M"}</div>
+          <div style={{width:34,height:34,borderRadius:"50%",flexShrink:0,overflow:"hidden",background:"linear-gradient(135deg,#FF9FFC,#b23aa8)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:"#fff"}}>{authUser&&authUser.photoURL?<img src={authUser.photoURL} alt="" style={{width:34,height:34,borderRadius:"50%"}}/>:"M"}</div>
           {!navCollapsed&&<div style={{minWidth:0,flex:1}}>
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               <div style={{fontSize:14,fontWeight:600,color:T.text,letterSpacing:-0.2,whiteSpace:"nowrap"}}>Maya</div>
@@ -1601,7 +1595,7 @@ function App(){
         {syncStatus==="offline"&&getLatestBackup()&&<button onClick={restoreFromBackup} title="Restore backup" style={{fontSize:10,padding:navCollapsed?"7px 0":"5px 10px",marginBottom:8,borderRadius:8,border:"0.5px solid rgba(255,209,102,0.5)",background:"rgba(255,209,102,0.1)",color:T.warn,cursor:"pointer",fontWeight:600,display:"flex",alignItems:"center",justifyContent:navCollapsed?"center":"flex-start",gap:6}}><span style={{display:"flex"}}><UIcon name="restore" size={13}/></span>{!navCollapsed&&"Restore backup"}</button>}
         {/* Nav items */}
         {NAV_PAGES.map(function(s){const active=page===s;return(
-          <button key={s} title={navCollapsed?s:undefined} onClick={function(){setPage(s);}} style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"11px 0":"10px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:"pointer",background:active?"rgba(91,140,255,0.14)":"transparent",color:active?T.text:T.text2,fontSize:13,fontWeight:active?600:500,position:"relative",textAlign:"left",transition:"background 0.15s,color 0.15s"}} onMouseOver={function(e){if(!active)e.currentTarget.style.background="rgba(225,234,255,0.06)";}} onMouseOut={function(e){if(!active)e.currentTarget.style.background="transparent";}}>
+          <button key={s} title={navCollapsed?s:undefined} onClick={function(){setPage(s);}} style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:navCollapsed?"11px 0":"10px 12px",justifyContent:navCollapsed?"center":"flex-start",borderRadius:12,border:"none",cursor:"pointer",background:active?"rgba(255,159,252,0.14)":"transparent",color:active?T.text:T.text2,fontSize:13,fontWeight:active?600:500,position:"relative",textAlign:"left",transition:"background 0.15s,color 0.15s"}} onMouseOver={function(e){if(!active)e.currentTarget.style.background="rgba(225,234,255,0.06)";}} onMouseOut={function(e){if(!active)e.currentTarget.style.background="transparent";}}>
             {active&&<div style={{position:"absolute",left:0,top:"22%",bottom:"22%",width:3,borderRadius:"0 3px 3px 0",background:T.accent}}/>}
             <span style={{display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,color:active?T.accent:T.text2}}><NavGlyph name={s}/></span>
             {!navCollapsed&&<span style={{flex:1,whiteSpace:"nowrap"}}>{s}</span>}
@@ -1624,9 +1618,9 @@ function App(){
           {!navCollapsed&&appVersion&&<div onClick={function(){trk("version.click");}} title={"Released "+appVersion.date} style={{fontSize:9,color:T.text3,opacity:0.6,padding:"6px 12px 0",letterSpacing:0.3,cursor:"pointer",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{appVersion.version}</div>}
         </div>
       </nav>}
-      {!mob&&<button onClick={function(){setForceMob(true);}} style={{position:"fixed",bottom:24,right:24,zIndex:200,padding:"10px 16px",borderRadius:99,border:"1px solid rgba(91,140,255,0.5)",background:"rgba(14,16,40,0.95)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)",color:T.accent,cursor:"pointer",fontSize:12,fontWeight:700,boxShadow:"0 4px 16px rgba(0,0,0,0.35)",display:"flex",alignItems:"center",gap:6}}><span style={{display:"flex"}}><UIcon name="phone" size={14}/></span>Mobile view</button>}
-      {mob&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 16px",background:"rgba(5,7,26,0.85)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderBottom:"0.5px solid rgba(91,140,255,0.2)",position:"sticky",top:0,zIndex:50,boxShadow:"0 2px 20px rgba(0,0,0,0.4)"}}>
-        <div style={{fontSize:13,fontWeight:700,color:T.accent,textShadow:"0 0 12px rgba(91,140,255,0.6)"}}>{page}</div>
+      {!mob&&<button onClick={function(){setForceMob(true);}} style={{position:"fixed",bottom:24,right:24,zIndex:200,padding:"10px 16px",borderRadius:99,border:"1px solid rgba(255,159,252,0.5)",background:"rgba(14,16,40,0.95)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)",color:T.accent,cursor:"pointer",fontSize:12,fontWeight:700,boxShadow:"0 4px 16px rgba(0,0,0,0.35)",display:"flex",alignItems:"center",gap:6}}><span style={{display:"flex"}}><UIcon name="phone" size={14}/></span>Mobile view</button>}
+      {mob&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 16px",background:"rgba(5,7,26,0.85)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderBottom:"0.5px solid rgba(255,159,252,0.2)",position:"sticky",top:0,zIndex:50,boxShadow:"0 2px 20px rgba(0,0,0,0.4)"}}>
+        <div style={{fontSize:13,fontWeight:700,color:T.accent,textShadow:"0 0 12px rgba(255,159,252,0.6)"}}>{page}</div>
         {!rawMob&&<button onClick={function(){setForceMob(false);}} style={{...btn,padding:"5px 10px",borderRadius:8,display:"flex",alignItems:"center",gap:5}}><span style={{display:"flex"}}><UIcon name="desktop" size={13}/></span>Desktop view</button>}
       </div>}
       <div style={{padding:mob?"10px 12px":"24px 28px",maxWidth:mob?430:1180,margin:"0 auto",position:"relative",zIndex:1,paddingBottom:mob?80:40}}>
@@ -1638,7 +1632,7 @@ function App(){
           </div>
           {/* Bento masonry — cards pack by height, no dead gaps */}
           <div style={{columnCount:mob?1:3,columnGap:18}}>
-            <div className="card-rim" style={card({columnSpan:"all",breakInside:"avoid",padding:"16px 20px"})}>
+            <div className="card-rim" ref={glassAttach} style={card({columnSpan:"all",breakInside:"avoid",padding:"16px 20px"})}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
                 <div>
                   <div style={{fontSize:13,fontWeight:700,color:T.text,letterSpacing:"-0.01em"}}>{new Date(dStr(weekDates[0])).toLocaleDateString("en-AU",{month:"long",year:"numeric"})}</div>
@@ -1648,7 +1642,7 @@ function App(){
                   {gcalReady&&!gcalConnected&&<button style={{...btn,fontSize:10,color:"#4285F4",border:"0.5px solid rgba(66,133,244,0.35)",display:"inline-flex",alignItems:"center",gap:4}} onClick={function(){window.GCalSync&&window.GCalSync.connect();}}><UIcon name="calendar" size={10}/>Connect</button>}
                   {gcalConnected&&<button style={{...btn,fontSize:10,color:T.text2,display:"inline-flex",alignItems:"center",gap:4}} onClick={function(){setShowCalPicker(true);}}><UIcon name="calendar" size={10}/>{gcalEvents.length}</button>}
                   <button style={{...btn,padding:"4px 10px",fontSize:13}} onClick={function(){setWkOff(function(o){return o-1;});}}>←</button>
-                  <button style={{...btn,padding:"4px 10px",color:wkOff===0?T.accent:T.text2,border:wkOff===0?"0.5px solid rgba(91,140,255,0.4)":"0.5px solid rgba(255,255,255,0.12)"}} onClick={function(){setWkOff(0);setActiveDay(todayStr());}}>Today</button>
+                  <button style={{...btn,padding:"4px 10px",color:wkOff===0?T.accent:T.text2,border:wkOff===0?"0.5px solid rgba(255,159,252,0.4)":"0.5px solid rgba(255,255,255,0.12)"}} onClick={function(){setWkOff(0);setActiveDay(todayStr());}}>Today</button>
                   <button style={{...btn,padding:"4px 10px",fontSize:13}} onClick={function(){setWkOff(function(o){return o+1;});}}>→</button>
                 </div>
               </div>
@@ -1660,10 +1654,68 @@ function App(){
             <ErrorBoundary name="ShoppingHome"><ShoppingHomeCard items={data.shopping||[]} onUpdate={updateShopping} onOpen={function(){setPage("Shopping");}} cardStyle={card({breakInside:"avoid"})} mob={mob}/></ErrorBoundary>
             <div style={{breakInside:"avoid",marginBottom:12}}><WeatherWidget mob={mob}/></div>
 
-
+          {/* Finance preview — live summary pulled from data.finance, same numbers/math
+              as the Finance tab's hero card (see FinanceSection for the full version). */}
+          {(function(){
+            const finMonth=todayStr().slice(0,7);
+            const fin=data.finance||{};
+            const finSources=fin.sources||[{id:1,name:"Casual role",amount:0}];
+            const finSrcAmounts=(fin.monthlyIncome||{})[finMonth]||{};
+            const finIncome=finSources.reduce(function(a,s){var amt=finSrcAmounts[s.id]!==undefined?Number(finSrcAmounts[s.id]):Number(s.amount)||0;return a+amt;},0);
+            const finMonthOverrides=(fin.monthlyRecurringOverrides||{})[finMonth]||{};
+            const finRecurring=(fin.recurringTemplates||[]).filter(function(t){return !(finMonthOverrides[t.id]&&finMonthOverrides[t.id].excluded);}).map(function(t){const ov=finMonthOverrides[t.id];return{...t,amount:ov&&ov.amount!==undefined?ov.amount:t.amount,isRecurring:true};});
+            const finOneOff=(fin.expenses||[]).filter(function(e){return e.month===finMonth;});
+            const finAll=finRecurring.concat(finOneOff);
+            const finExpenses=finAll.reduce(function(a,e){return a+Number(e.amount);},0);
+            const finTop=finAll.slice().sort(function(a,b){return Number(b.amount)-Number(a.amount);}).slice(0,3);
+            const finBills=finRecurring.slice().sort(function(a,b){return (a.dueDay||99)-(b.dueDay||99);}).slice(0,3);
+            const finBillsTotal=finRecurring.reduce(function(a,e){return a+Number(e.amount);},0);
+            const finCatCol={Bills:T.accent,Food:T.success,Fun:"#b3acff",Other:T.warn};
+            const finPct=finIncome>0?Math.min(100,Math.round(finExpenses/finIncome*100)):0;
+            return(
+              <div className="card-rim" ref={glassAttach} style={card({breakInside:"avoid"})}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
+                  <div style={sT}>Finance</div>
+                  <button style={editPill} onClick={function(){setPage("Finance");}}>View →</button>
+                </div>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}>
+                  <div style={{fontSize:10,color:T.text3}}>Spent this month</div>
+                  <div style={{fontSize:11,color:T.text2}}>${finExpenses.toLocaleString("en-AU")} <span style={{color:T.text3}}>/ ${finIncome.toLocaleString("en-AU")}</span></div>
+                </div>
+                <div style={{height:6,borderRadius:99,background:T.bg3,overflow:"hidden",marginBottom:14}}>
+                  <div style={{width:finPct+"%",height:"100%",borderRadius:99,background:"linear-gradient(90deg,"+T.accent+",#bf10fe)"}}/>
+                </div>
+                {finTop.length===0&&finBills.length===0&&<div style={{fontSize:12,color:T.text2}}>Nothing logged yet — add it on the Finance tab</div>}
+                {finTop.length>0&&<React.Fragment>
+                  <div style={{fontSize:9,color:T.text3,fontWeight:700,marginBottom:6,textTransform:"uppercase",letterSpacing:0.5}}>Top expenses</div>
+                  {finTop.map(function(e){return(
+                    <div key={e.id||e.name} style={{display:"flex",alignItems:"center",gap:10,padding:"5px 0"}}>
+                      <div style={{width:7,height:7,borderRadius:"50%",background:finCatCol[e.cat]||T.text3,flexShrink:0}}/>
+                      <div style={{flex:1,fontSize:11,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.name}</div>
+                      <div style={{fontSize:11,color:T.text2,fontWeight:600}}>${Number(e.amount).toLocaleString("en-AU")}</div>
+                    </div>
+                  );})}
+                </React.Fragment>}
+                {finBills.length>0&&<React.Fragment>
+                  <div style={{fontSize:9,color:T.text3,fontWeight:700,margin:"12px 0 6px",textTransform:"uppercase",letterSpacing:0.5}}>Upcoming bills</div>
+                  {finBills.map(function(b){return(
+                    <div key={b.id} style={{display:"flex",alignItems:"center",gap:10,padding:"5px 0"}}>
+                      <div style={{width:7,height:7,borderRadius:"50%",background:T.accent,flexShrink:0}}/>
+                      <div style={{flex:1,fontSize:11,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{b.name}</div>
+                      <div style={{fontSize:11,color:T.text2,fontWeight:600}}>${Number(b.amount).toLocaleString("en-AU")}</div>
+                    </div>
+                  );})}
+                  <div style={{display:"flex",justifyContent:"space-between",marginTop:10,paddingTop:10,borderTop:"0.5px solid "+T.border}}>
+                    <div style={{fontSize:10,color:T.text3}}>Total bills</div>
+                    <div style={{fontSize:12,color:T.text,fontWeight:700}}>${finBillsTotal.toLocaleString("en-AU")}/mo</div>
+                  </div>
+                </React.Fragment>}
+              </div>
+            );
+          })()}
 
           {/* Assessments */}
-          <div className="card-rim" style={card({breakInside:"avoid"})}>
+          <div className="card-rim" ref={glassAttach} style={card({breakInside:"avoid"})}>
               <div style={sT}>Upcoming assessments</div>
               {upcoming.length===0?<div style={{fontSize:12,color:T.text2}}>All clear ✓</div>:upcoming.map(function(a){const days=daysBetween(a.date);const col=SC[a.subject]||T.accent;const dayLabel=days===0?"Today":days===1?"Tomorrow":days<=13?WX_DAYS[new Date(a.date+"T00:00").getDay()]+" · "+days+" days":fmtDate(a.date);return(<div key={a.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,cursor:"pointer"}} onClick={function(){setPage("Uni");}}>
                 <div style={{width:7,height:7,borderRadius:"50%",background:col,flexShrink:0}}/>
@@ -1672,12 +1724,12 @@ function App(){
               </div>);})}
             </div>
           {/* Tasks */}
-          <div className="card-rim" style={card({breakInside:"avoid"})}>
+          <div className="card-rim" ref={glassAttach} style={card({breakInside:"avoid"})}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={sT}>Tasks</div><button style={{...editPill,fontSize:14,padding:"2px 12px"}} onClick={function(){setModal("add_task");setMForm({priority:"normal",cat:"Errands"});}}>+</button></div>
               {urgTasks.length===0&&normTasks.length===0&&doneTasks.length===0&&<div style={{fontSize:12,color:T.text2}}>All clear ✓</div>}
-              {scheduleTaskId&&<div style={{fontSize:9,color:T.accent,marginBottom:6,padding:"3px 8px",borderRadius:6,background:T.accentBg,border:"0.5px solid rgba(91,140,255,0.3)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:6}}><span>Tap a calendar day to schedule (or ESC)</span><button onClick={function(){setScheduleTaskId(null);}} title="Cancel scheduling" style={{background:"none",border:"none",color:T.accent,cursor:"pointer",fontSize:14,padding:"0 4px",lineHeight:1,fontWeight:700}}>×</button></div>}
-              {urgTasks.length>0&&<div><div style={{fontSize:9,color:T.danger,fontWeight:700,marginBottom:6,textTransform:"uppercase",letterSpacing:0.5}}>Urgent</div>{urgTasks.map(function(t){const urg=taskUrg(t);const isActive=scheduleTaskId===t.id;return(<div key={t.id} className="glow-item" style={{display:"flex",gap:9,marginBottom:7,alignItems:"flex-start",padding:"10px 12px",borderRadius:12,background:isActive?"rgba(91,140,255,0.12)":"rgba(225,234,255,0.04)",border:"1px solid "+(isActive?"rgba(91,140,255,0.5)":"rgba(255,255,255,0.07)"),boxShadow:"inset 10px 0 9px -8px "+TUC[urg],cursor:"default",transition:"background 0.15s"}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:11,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:9,color:TUC[urg]}}>{taskLabel(t)}</div></div><button style={{background:"none",border:"none",padding:"2px 4px",cursor:"pointer",color:scheduleTaskId===t.id?T.accent:T.text3,fontSize:14,flexShrink:0,lineHeight:1,opacity:scheduleTaskId===t.id?1:0.45,transition:"opacity 0.15s,color 0.15s"}} title="Schedule" onClick={function(e){e.stopPropagation();if(scheduleTaskId===t.id){setScheduleTaskId(null);}else{trk("task.schedule");setScheduleTaskId(t.id);showToast("Tap a calendar day to schedule (or ESC)","warn");}}}>⠿</button></div>);})}</div>}
-              {normTasks.length>0&&<div><div style={{fontSize:9,color:T.text3,fontWeight:700,marginBottom:6,marginTop:8,textTransform:"uppercase",letterSpacing:0.5}}>Normal</div>{normTasks.map(function(t){const urg=taskUrg(t);const isActive=scheduleTaskId===t.id;return(<div key={t.id} className="glow-item" style={{display:"flex",gap:9,marginBottom:7,alignItems:"flex-start",padding:"10px 12px",borderRadius:12,background:isActive?"rgba(91,140,255,0.12)":"rgba(225,234,255,0.04)",border:"1px solid "+(isActive?"rgba(91,140,255,0.5)":"rgba(255,255,255,0.07)"),boxShadow:"inset 10px 0 9px -8px "+TUC[urg],cursor:"default",transition:"background 0.15s"}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:11,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:9,color:TUC[urg]}}>{taskLabel(t)}</div></div><button style={{background:"none",border:"none",padding:"2px 4px",cursor:"pointer",color:scheduleTaskId===t.id?T.accent:T.text3,fontSize:14,flexShrink:0,lineHeight:1,opacity:scheduleTaskId===t.id?1:0.45,transition:"opacity 0.15s,color 0.15s"}} title="Schedule" onClick={function(e){e.stopPropagation();if(scheduleTaskId===t.id){setScheduleTaskId(null);}else{trk("task.schedule");setScheduleTaskId(t.id);showToast("Tap a calendar day to schedule (or ESC)","warn");}}}>⠿</button></div>);})}</div>}
+              {scheduleTaskId&&<div style={{fontSize:9,color:T.accent,marginBottom:6,padding:"3px 8px",borderRadius:6,background:T.accentBg,border:"0.5px solid rgba(255,159,252,0.3)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:6}}><span>Tap a calendar day to schedule (or ESC)</span><button onClick={function(){setScheduleTaskId(null);}} title="Cancel scheduling" style={{background:"none",border:"none",color:T.accent,cursor:"pointer",fontSize:14,padding:"0 4px",lineHeight:1,fontWeight:700}}>×</button></div>}
+              {urgTasks.length>0&&<div><div style={{fontSize:9,color:T.danger,fontWeight:700,marginBottom:6,textTransform:"uppercase",letterSpacing:0.5}}>Urgent</div>{urgTasks.map(function(t){const urg=taskUrg(t);const isActive=scheduleTaskId===t.id;return(<div key={t.id} className="glow-item" style={{display:"flex",gap:9,marginBottom:7,alignItems:"flex-start",padding:"10px 12px",borderRadius:12,background:isActive?"rgba(255,159,252,0.12)":"rgba(225,234,255,0.04)",border:"1px solid "+(isActive?"rgba(255,159,252,0.5)":"rgba(255,255,255,0.07)"),boxShadow:"inset 10px 0 9px -8px "+TUC[urg],cursor:"default",transition:"background 0.15s"}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:11,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:9,color:TUC[urg]}}>{taskLabel(t)}</div></div><button style={{background:"none",border:"none",padding:"2px 4px",cursor:"pointer",color:scheduleTaskId===t.id?T.accent:T.text3,fontSize:14,flexShrink:0,lineHeight:1,opacity:scheduleTaskId===t.id?1:0.45,transition:"opacity 0.15s,color 0.15s"}} title="Schedule" onClick={function(e){e.stopPropagation();if(scheduleTaskId===t.id){setScheduleTaskId(null);}else{trk("task.schedule");setScheduleTaskId(t.id);showToast("Tap a calendar day to schedule (or ESC)","warn");}}}>⠿</button></div>);})}</div>}
+              {normTasks.length>0&&<div><div style={{fontSize:9,color:T.text3,fontWeight:700,marginBottom:6,marginTop:8,textTransform:"uppercase",letterSpacing:0.5}}>Normal</div>{normTasks.map(function(t){const urg=taskUrg(t);const isActive=scheduleTaskId===t.id;return(<div key={t.id} className="glow-item" style={{display:"flex",gap:9,marginBottom:7,alignItems:"flex-start",padding:"10px 12px",borderRadius:12,background:isActive?"rgba(255,159,252,0.12)":"rgba(225,234,255,0.04)",border:"1px solid "+(isActive?"rgba(255,159,252,0.5)":"rgba(255,255,255,0.07)"),boxShadow:"inset 10px 0 9px -8px "+TUC[urg],cursor:"default",transition:"background 0.15s"}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:11,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:9,color:TUC[urg]}}>{taskLabel(t)}</div></div><button style={{background:"none",border:"none",padding:"2px 4px",cursor:"pointer",color:scheduleTaskId===t.id?T.accent:T.text3,fontSize:14,flexShrink:0,lineHeight:1,opacity:scheduleTaskId===t.id?1:0.45,transition:"opacity 0.15s,color 0.15s"}} title="Schedule" onClick={function(e){e.stopPropagation();if(scheduleTaskId===t.id){setScheduleTaskId(null);}else{trk("task.schedule");setScheduleTaskId(t.id);showToast("Tap a calendar day to schedule (or ESC)","warn");}}}>⠿</button></div>);})}</div>}
               {doneTasks.length>0&&<div><div style={{fontSize:9,color:T.text3,fontWeight:700,marginBottom:6,marginTop:8,textTransform:"uppercase",letterSpacing:0.5}}>Done</div>{doneTasks.map(function(t){return(<div key={t.id} style={{display:"flex",gap:7,marginBottom:5,alignItems:"center",opacity:0.45}}><input type="checkbox" checked={true} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,flexShrink:0}}/><div style={{fontSize:11,color:T.text3,textDecoration:"line-through"}}>{t.name}</div></div>);})}</div>}
             </div>
           </div>
@@ -1697,7 +1749,7 @@ function App(){
             const upcomingClasses=dedupedEvents.filter(function(ev){return isUniCalEv(ev)&&!isAssessmentEvent(ev)&&!ev.allDay&&ev.date>=todayStr()&&ev.date<=ucEnd;}).sort(function(a,b){return a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"");});
             return(<React.Fragment>
               {/* ── Assessments ── */}
-              <div className="card-rim" style={card()}>
+              <div className="card-rim" ref={glassAttach} style={card()}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:totalA>0?10:0}}>
                   <div>
                     <div style={sT}>Assessments</div>
@@ -1705,16 +1757,16 @@ function App(){
                   </div>
                   <div style={{display:"flex",gap:6}}>
                     <button style={{...btn,fontSize:10}} onClick={function(){setShowAddAssess(true);}}>+ Add</button>
-                    <button style={{...editPill,borderColor:"rgba(91,140,255,0.4)"}} onClick={function(){setShowSyllabusImport(true);}}><UIcon name="upload" size={11}/>Import</button>
+                    <button style={{...editPill,borderColor:"rgba(255,159,252,0.4)"}} onClick={function(){setShowSyllabusImport(true);}}><UIcon name="upload" size={11}/>Import</button>
                   </div>
                 </div>
                 {totalA>0&&<div style={{height:2,borderRadius:1,background:"rgba(255,255,255,0.06)",marginBottom:14}}>
-                  <div className="bar-reveal" style={{height:"100%",borderRadius:1,background:doneA===totalA?"#69f0ae":"#5b8cff",width:Math.round(doneA/totalA*100)+"%",transition:"width 0.4s cubic-bezier(0.23,1,0.32,1)"}}/>
+                  <div className="bar-reveal" style={{height:"100%",borderRadius:1,background:doneA===totalA?"#69f0ae":"#FF9FFC",width:Math.round(doneA/totalA*100)+"%",transition:"width 0.4s cubic-bezier(0.23,1,0.32,1)"}}/>
                 </div>}
                 {assessments.length===0
                   ?<div style={{textAlign:"center",padding:"36px 0 24px"}}>
                     <div style={{fontSize:12,color:T.text2,marginBottom:14}}>No assessments this semester</div>
-                    <button style={{...editPill,borderColor:"rgba(91,140,255,0.4)",padding:"6px 16px"}} onClick={function(){setShowSyllabusImport(true);}}>
+                    <button style={{...editPill,borderColor:"rgba(255,159,252,0.4)",padding:"6px 16px"}} onClick={function(){setShowSyllabusImport(true);}}>
                       <UIcon name="upload" size={11}/> Import syllabus
                     </button>
                   </div>
@@ -1728,9 +1780,9 @@ function App(){
                       const isUrg=!a.done&&days>=0&&days<=3;
                       const isPast=!a.done&&days<0;
                       const dayLabel=days===0?"Today":days===1?"Tomorrow":days<=13?WX_DAYS[new Date(a.date+"T00:00").getDay()]+" · "+days+"d":fmtDate(a.date);
-                      const dotCol=a.done?"#69f0ae":isPast?"#ff6b6b":isUrg?"#ffd166":"#5b8cff";
-                      const dotGlow=a.done?"0 0 6px #69f0ae":isPast?"0 0 6px #ff6b6b":isUrg?"0 0 5px #ffd166":"0 0 6px #5b8cff";
-                      const barCol=isPast?T.danger:a.done?"#69f0ae":"#5b8cff";
+                      const dotCol=a.done?"#69f0ae":isPast?"#ff6b6b":isUrg?"#ffd166":"#FF9FFC";
+                      const dotGlow=a.done?"0 0 6px #69f0ae":isPast?"0 0 6px #ff6b6b":isUrg?"0 0 5px #ffd166":"0 0 6px #FF9FFC";
+                      const barCol=isPast?T.danger:a.done?"#69f0ae":"#FF9FFC";
                       return(<div key={a.id} style={{position:"relative",display:"flex",alignItems:"center",gap:10,padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+(isPast&&!a.done?"rgba(255,107,107,0.2)":T.border),marginBottom:5,opacity:a.done?0.5:1,overflow:"hidden",transition:"all 0.15s"}}>
                         <div style={{position:"absolute",left:0,top:5,bottom:5,width:2,borderRadius:1,background:barCol,opacity:a.done?0.35:isPast?1:0.7}}/>
                         <div style={{width:18,height:18,borderRadius:5,border:"1.5px solid "+(a.done?"#69f0ae":T.border2),background:a.done?"#69f0ae":"transparent",cursor:"pointer",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={function(){toggleAssessmentDone(a.id);}}>
@@ -1750,7 +1802,7 @@ function App(){
                 }
               </div>
               {/* ── Upcoming Classes ── */}
-              <div className="card-rim" style={card()}>
+              <div className="card-rim" ref={glassAttach} style={card()}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
                   <div style={sT}>Upcoming Classes</div>
                   <div style={{fontSize:9,color:T.text3}}>next 28 days</div>
@@ -1764,13 +1816,13 @@ function App(){
 
 
         {page==="Personal"&&<div style={{maxWidth:640}}>
-          <div className="card-rim" style={card()}>
+          <div className="card-rim" ref={glassAttach} style={card()}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={sT}>Tasks</div><div style={{display:"flex",gap:6}}>{doneTasks.length>0&&<button style={{...btn,color:T.success,borderColor:T.success+"50"}} onClick={archiveDone}>Archive done</button>}<button style={btn} onClick={function(){setModal("add_task");setMForm({priority:"normal",cat:"Errands"});}}>+ Task</button></div></div>
             {editTaskId&&<div style={{marginBottom:14,padding:"10px 12px",background:T.bg3,borderRadius:8,border:"0.5px solid "+T.accent+"40"}}><div style={{fontSize:11,color:T.accent,marginBottom:8,fontWeight:500}}>Editing task</div><div style={{display:"flex",flexDirection:"column",gap:6}}><input style={inp} value={editTaskForm.name||""} onChange={function(ev){setEditTaskForm(function(f){return{...f,name:ev.target.value};});}} placeholder="Task name"/><div style={{display:"grid",gridTemplateColumns:mob?"1fr":"1fr 1fr 1fr",gap:6}}><select style={inp} value={editTaskForm.cat||"Errands"} onChange={function(ev){setEditTaskForm(function(f){return{...f,cat:ev.target.value};});}}>{TASK_CATS.map(function(c){return<option key={c}>{c}</option>;})}</select><select style={inp} value={editTaskForm.priority||"normal"} onChange={function(ev){setEditTaskForm(function(f){return{...f,priority:ev.target.value};});}}><option value="normal">Normal</option><option value="urgent">Urgent</option></select><input type="date" style={inp} value={editTaskForm.due||""} onChange={function(ev){setEditTaskForm(function(f){return{...f,due:ev.target.value};});}}/></div><div style={{display:"flex",gap:6,justifyContent:"flex-end"}}><button style={btn} onClick={function(){setEditTaskId(null);}}>Cancel</button><button style={btnP} onClick={saveEditTask}>Save</button></div></div></div>}
             {data.personal.tasks.length===0&&<div style={{fontSize:12,color:T.text2}}>No tasks yet.</div>}
             {["urgent","normal"].map(function(pri){const tasks=data.personal.tasks.filter(function(t){return t.priority===pri;}).sort(function(a,b){return new Date(a.due||"9999")-new Date(b.due||"9999");});if(tasks.length===0)return null;return(<div key={pri} style={{marginBottom:14}}><div style={{fontSize:9,fontWeight:700,color:pri==="urgent"?T.danger:T.text3,marginBottom:8,textTransform:"uppercase",letterSpacing:0.5}}>{pri}</div>{tasks.map(function(t){const urg=taskUrg(t);const col=TUC[urg];return(<div key={t.id} style={{display:"flex",alignItems:"flex-start",gap:9,marginBottom:8,padding:"11px 13px",borderRadius:12,background:"rgba(225,234,255,0.04)",border:"1px solid rgba(255,255,255,0.07)",boxShadow:"inset 10px 0 9px -8px "+col}}><input type="checkbox" checked={t.done} onChange={function(){toggleTask(t.id);}} style={{accentColor:T.accent,marginTop:2,flexShrink:0}}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:500,color:T.text,textDecoration:t.done?"line-through":"none"}}>{t.name}</div><div style={{fontSize:10,color:col,marginTop:1}}>{t.cat} · {taskLabel(t)}</div></div><button onClick={function(){setEditTaskId(t.id);setEditTaskForm({name:t.name,cat:t.cat,priority:t.priority,due:t.due});}} style={{...btn,fontSize:10,padding:"2px 7px"}}>Edit</button></div>);})}</div>);})}
           </div>
-          {(data.personal.archived||[]).length>0&&<div className="card-rim" style={card()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={{fontSize:12,fontWeight:500,color:T.text3}}>Archived ({(data.personal.archived||[]).length})</div><button style={btn} onClick={function(){setShowArch(function(a){return !a;});}}>{showArch?"Hide":"Show"}</button></div>{showArch&&(data.personal.archived||[]).slice().reverse().map(function(t){return(<div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"6px 0",borderBottom:"0.5px solid "+T.border}}><div><span style={{color:T.text3,textDecoration:"line-through"}}>{t.name}</span><span style={{fontSize:10,color:T.text3,marginLeft:8}}>{fmtDate(t.archivedAt)}</span></div><button onClick={function(){restoreTask(t.id);}} style={{...btn,fontSize:10,padding:"2px 8px",color:T.accent,borderColor:T.accent+"50"}}>Restore</button></div>);})}</div>}
+          {(data.personal.archived||[]).length>0&&<div className="card-rim" ref={glassAttach} style={card()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}><div style={{fontSize:12,fontWeight:500,color:T.text3}}>Archived ({(data.personal.archived||[]).length})</div><button style={btn} onClick={function(){setShowArch(function(a){return !a;});}}>{showArch?"Hide":"Show"}</button></div>{showArch&&(data.personal.archived||[]).slice().reverse().map(function(t){return(<div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"6px 0",borderBottom:"0.5px solid "+T.border}}><div><span style={{color:T.text3,textDecoration:"line-through"}}>{t.name}</span><span style={{fontSize:10,color:T.text3,marginLeft:8}}>{fmtDate(t.archivedAt)}</span></div><button onClick={function(){restoreTask(t.id);}} style={{...btn,fontSize:10,padding:"2px 8px",color:T.accent,borderColor:T.accent+"50"}}>Restore</button></div>);})}</div>}
         </div>}
 
         {page==="Finance"&&<div style={{maxWidth:mob?undefined:900}}><ErrorBoundary name="Finance"><FinanceSection mob={mob} data={data.finance||{}} onUpdate={updateFinance}/></ErrorBoundary></div>}
@@ -1779,7 +1831,7 @@ function App(){
       </div>
 
       {modal&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:200,padding:mob?"0":"16px"}} onClick={function(){setModal(null);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"340px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1)"}} onClick={function(ev){ev.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"340px",maxWidth:"100%",border:"0.5px solid rgba(255,159,252,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1)"}} onClick={function(ev){ev.stopPropagation();}}>
           {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
           <div style={{fontSize:15,fontWeight:600,marginBottom:16,color:T.text}}>{modal==="add_subject"&&"Add subject"}{modal==="add_task"&&"Add task"}</div>
           {(modal==="add_subject"||modal==="add_task")&&<div style={{marginBottom:12}}><div style={{fontSize:11,color:T.text2,marginBottom:6}}>Name</div><input style={{...inp,padding:"10px 12px",fontSize:14}} value={mForm.name||""} onChange={function(ev){setMForm(function(f){return{...f,name:ev.target.value};});}} placeholder="Enter name..."/></div>}
@@ -1792,7 +1844,7 @@ function App(){
       </div>}
 
       {showTimePicker&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:250,padding:mob?"0":"16px"}} onClick={function(){setShowTimePicker(false);setScheduleTaskId(null);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"320px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08)"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"320px",maxWidth:"100%",border:"0.5px solid rgba(255,159,252,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08)"}} onClick={function(e){e.stopPropagation();}}>
           {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
           {(function(){const editingBlock=!!(data.personal.tasks.find(function(tt){return tt.id===scheduleTaskId;})||{}).scheduledDate;return(<React.Fragment>
           <div style={{fontSize:15,fontWeight:600,color:T.text,marginBottom:14}}>{editingBlock?"Edit time block":"Schedule task"}</div>
@@ -1819,13 +1871,13 @@ function App(){
       </div>}
 
       {showCalPicker&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:200,padding:mob?"0":"16px"}} onClick={function(){setShowCalPicker(false);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"380px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"380px",maxWidth:"100%",border:"0.5px solid rgba(255,159,252,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
             <div style={{fontSize:15,fontWeight:600,color:T.text}}>Google Calendars</div>
             <button style={{...btn,fontSize:10,color:"#4285F4",border:"0.5px solid #4285F440"}} onClick={function(){if(window.GCalSync)window.GCalSync.connect();}}>+ Add account</button>
           </div>
           <div style={{fontSize:11,color:T.text3,marginBottom:8,display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>Tap a calendar to toggle. <span style={{display:"inline-flex"}}><UIcon name="eye" size={12}/></span> to hide from all views.</div>
-          <div style={{fontSize:9,color:T.text3,marginBottom:12,padding:"5px 8px",borderRadius:6,background:"rgba(91,140,255,0.06)",border:"0.5px solid rgba(91,140,255,0.15)"}}>Duplicate events (same title, date, time) are merged automatically.</div>
+          <div style={{fontSize:9,color:T.text3,marginBottom:12,padding:"5px 8px",borderRadius:6,background:"rgba(255,159,252,0.06)",border:"0.5px solid rgba(255,159,252,0.15)"}}>Duplicate events (same title, date, time) are merged automatically.</div>
           {gcalCalendars.length===0?<div style={{fontSize:12,color:T.text2,marginBottom:16}}>No calendars found. Connect a Google account above.</div>:(function(){
             var byAccount={};
             gcalCalendars.forEach(function(cal){var e=cal._email||"Google";(byAccount[e]=byAccount[e]||[]).push(cal);});
@@ -1840,7 +1892,7 @@ function App(){
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
                   <div style={{fontSize:10,color:T.text3,fontWeight:600}}>{email}</div>
                   <div style={{display:"flex",gap:6,alignItems:"center"}}>
-                    {multiAccount&&<button style={{fontSize:9,color:isSolo?T.accent:T.text3,background:isSolo?"rgba(91,140,255,0.1)":"none",border:isSolo?"0.5px solid rgba(91,140,255,0.3)":"none",cursor:"pointer",padding:"2px 7px",borderRadius:5,fontWeight:isSolo?700:400}} onClick={function(){if(window.GCalSync)window.GCalSync.setSingleAccountMode(isSolo?null:email);}}>Solo</button>}
+                    {multiAccount&&<button style={{fontSize:9,color:isSolo?T.accent:T.text3,background:isSolo?"rgba(255,159,252,0.1)":"none",border:isSolo?"0.5px solid rgba(255,159,252,0.3)":"none",cursor:"pointer",padding:"2px 7px",borderRadius:5,fontWeight:isSolo?700:400}} onClick={function(){if(window.GCalSync)window.GCalSync.setSingleAccountMode(isSolo?null:email);}}>Solo</button>}
                     <button style={{fontSize:9,color:allSelected?T.warn:T.success,background:"none",border:"none",cursor:"pointer",padding:"2px 6px"}} onClick={function(){trk("settings.gcal_change");var next=allSelected?gcalSelectedIds.filter(function(id){return accountCalIds.indexOf(id)===-1;}):[].concat(gcalSelectedIds,accountCalIds.filter(function(id){return gcalSelectedIds.indexOf(id)===-1;}));if(window.GCalSync)window.GCalSync.setSelectedIds(next);}}>{allSelected?"Mute all":"Enable all"}</button>
                     <button style={{fontSize:9,color:T.danger,background:"none",border:"none",cursor:"pointer",padding:"2px 6px"}} onClick={function(){if(window.GCalSync)window.GCalSync.disconnect(email);}}>Remove</button>
                   </div>
@@ -1870,7 +1922,7 @@ function App(){
 
       {/* ── Add Assessment modal ── */}
       {showAddAssess&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:210,padding:mob?"0":"16px"}} onClick={function(){setShowAddAssess(false);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"360px",maxWidth:"100%",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"360px",maxWidth:"100%",border:"0.5px solid rgba(255,159,252,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
           {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
           <div style={{fontSize:15,fontWeight:600,marginBottom:16,color:T.text}}>Add Assessment</div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
@@ -1907,7 +1959,7 @@ function App(){
 
       {/* ── Syllabus Import modal ── */}
       {showSyllabusImport&&<div style={{position:"fixed",inset:0,background:"rgba(5,7,26,0.82)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center",zIndex:210,padding:mob?"0":"16px"}} onClick={function(){setShowSyllabusImport(false);}}>
-        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"520px",maxWidth:"100%",maxHeight:mob?"90vh":"85vh",overflowY:"auto",border:"0.5px solid rgba(91,140,255,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
+        <div style={{background:"rgba(14,16,40,0.97)",backdropFilter:"blur(24px)",WebkitBackdropFilter:"blur(24px)",borderRadius:mob?"20px 20px 0 0":"16px",padding:mob?"24px 20px 32px":"22px",width:mob?"100%":"520px",maxWidth:"100%",maxHeight:mob?"90vh":"85vh",overflowY:"auto",border:"0.5px solid rgba(255,159,252,0.25)",boxShadow:"0 8px 32px rgba(0,0,0,0.6)"}} onClick={function(e){e.stopPropagation();}}>
           {mob&&<div style={{width:36,height:4,borderRadius:2,background:"rgba(255,255,255,0.2)",margin:"0 auto 20px"}}/>}
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
             <div style={{fontSize:15,fontWeight:600,color:T.text,display:"flex",alignItems:"center",gap:8}}><UIcon name="upload" size={16}/>Import Syllabus via Gemini AI</div>
@@ -1975,7 +2027,7 @@ function App(){
 
 
 
-      {mob&&<nav style={{display:"flex",position:"fixed",bottom:0,left:0,right:0,zIndex:100,background:"rgba(5,7,26,0.97)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderTop:"0.5px solid rgba(91,140,255,0.18)",justifyContent:"space-around",alignItems:"stretch",boxShadow:"0 -4px 24px rgba(0,0,0,0.5)"}}>
+      {mob&&<nav style={{display:"flex",position:"fixed",bottom:0,left:0,right:0,zIndex:100,background:"rgba(5,7,26,0.97)",backdropFilter:"blur(20px)",WebkitBackdropFilter:"blur(20px)",borderTop:"0.5px solid rgba(255,159,252,0.18)",justifyContent:"space-around",alignItems:"stretch",boxShadow:"0 -4px 24px rgba(0,0,0,0.5)"}}>
         {NAV_PAGES.map(function(name){const active=page===name;return(
           <button key={name} onClick={function(){setPage(name);}} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,padding:"8px 4px",color:active?T.accent:T.text3,flex:1,minHeight:54,position:"relative"}}>
             {active&&<div style={{position:"absolute",top:0,left:"50%",transform:"translateX(-50%)",width:24,height:2,borderRadius:1,background:T.accent}}/>}

@@ -3,11 +3,11 @@
 html,body{overflow-x:hidden;max-width:100vw;}
 #root{overflow-x:hidden;max-width:100vw;}
 body{
-  /* ── Sapphire "alive" background: blue ambient glows + carbon weave + base ── */
+  /* ── Pink "alive" background: pink ambient glows + carbon weave + base ── */
   background-color:#0a0a0a;
   background-image:
-    radial-gradient(ellipse 70% 55% at 82% 8%,  rgba(40,90,210,0.22) 0%, transparent 60%),
-    radial-gradient(ellipse 65% 60% at 12% 92%, rgba(20,40,120,0.26) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 55% at 82% 8%,  rgba(210,40,190,0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 65% 60% at 12% 92%, rgba(110,15,120,0.26) 0%, transparent 62%),
     linear-gradient(27deg,  #141414 5px, transparent 5px),
     linear-gradient(207deg, #141414 5px, transparent 5px),
     linear-gradient(27deg,  #0e0e0e 5px, transparent 5px),
@@ -26,13 +26,13 @@ body::before{
   content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.5;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
 }
-input[type=range]{width:100%;accent-color:#5b8cff;}
+input[type=range]{width:100%;accent-color:#FF9FFC;}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
 input[type=number]{-moz-appearance:textfield;}
 select option{background:#0d1024;color:#e6ecf5;}
 ::-webkit-scrollbar{width:4px;}
 ::-webkit-scrollbar-track{background:rgba(255,255,255,0.03);}
-::-webkit-scrollbar-thumb{background:rgba(91,140,255,0.35);border-radius:2px;}
+::-webkit-scrollbar-thumb{background:rgba(255,159,252,0.35);border-radius:2px;}
 input,select,textarea,button{-webkit-tap-highlight-color:transparent;}
 /* (animated background streaks + floating particles removed — static refined background only) */
 @keyframes spin{to{transform:rotate(360deg);}}
@@ -41,17 +41,22 @@ input,select,textarea,button{-webkit-tap-highlight-color:transparent;}
 
 /* (animated aurora background removed — replaced by the static refined background on body) */
 
+/* ── LightPillar WebGL background (re-added 2026-07-24, fixed behind all page content) ── */
+.light-pillar-bg{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.light-pillar-container{width:100%;height:100%;position:absolute;top:0;left:0;}
+.light-pillar-fallback{width:100%;height:100%;position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;background-color:rgba(0,0,0,0.1);color:#888;font-size:14px;}
+
 /* ── Apple glass card + hover rim light + cursor spotlight ── */
 .card-rim{position:relative;overflow:hidden;transition:box-shadow .3s var(--ease-out),transform .2s var(--ease-out);}
 .card-rim::marker{display:none;}
 
 /* Cursor-tracking spotlight */
 .card-rim::before,.glow-item::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:1;}
-.card-rim::before{background:radial-gradient(circle at var(--mouse-x,50%) var(--mouse-y,50%),rgba(30,100,255,.10) 0%,rgba(30,80,220,.03) 38%,transparent 55%);}
-.glow-item::before{background:radial-gradient(circle at var(--mouse-x,50%) var(--mouse-y,50%),rgba(30,100,255,.06) 0%,rgba(30,80,220,.02) 30%,transparent 48%);}
+.card-rim::before{background:radial-gradient(circle at var(--mouse-x,50%) var(--mouse-y,50%),rgba(230,50,215,.10) 0%,rgba(190,30,190,.03) 38%,transparent 55%);}
+.glow-item::before{background:radial-gradient(circle at var(--mouse-x,50%) var(--mouse-y,50%),rgba(230,50,215,.06) 0%,rgba(190,30,190,.02) 30%,transparent 48%);}
 
 /* Rim border */
-.card-rim::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(120,160,255,0);z-index:2;}
+.card-rim::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,170,250,0);z-index:2;}
 
 /* Glow item — task rows, weather, check-in internals */
 .glow-item{position:relative;overflow:hidden;border-radius:inherit;transition:box-shadow .2s,background .15s;}
@@ -61,17 +66,151 @@ input,select,textarea,button{-webkit-tap-highlight-color:transparent;}
   .card-rim::before,.glow-item::before{transition:opacity .35s ease;}
   .card-rim:hover::before,.glow-item:hover::before{opacity:1;}
   .card-rim::after{transition:box-shadow .3s ease;}
-  .card-rim:hover::after{box-shadow:inset 0 0 0 1.5px rgba(80,140,255,.85),inset 0 0 40px rgba(30,100,255,.20),inset 0 0 10px rgba(30,100,255,.14);}
-  .card-rim:hover{box-shadow:0 0 55px rgba(30,100,255,.45),0 0 130px rgba(20,70,220,.26),0 0 260px rgba(15,50,200,.14);transform:translateY(-2px);}
-  .glow-item:hover{box-shadow:0 0 18px rgba(60,110,235,.22),inset 0 0 0 1px rgba(120,160,255,.28);}
+  .card-rim:hover::after{box-shadow:inset 0 0 0 1.5px rgba(255,120,240,.85),inset 0 0 40px rgba(230,50,215,.20),inset 0 0 10px rgba(230,50,215,.14);}
+  .card-rim:hover{box-shadow:0 0 55px rgba(230,50,215,.45),0 0 130px rgba(170,20,160,.26),0 0 260px rgba(130,10,125,.14);transform:translateY(-2px);}
+  .glow-item:hover{box-shadow:0 0 18px rgba(235,80,220,.22),inset 0 0 0 1px rgba(255,170,250,.28);}
 }
+
+/* ── BorderGlow interaction retrofit on existing .card-rim cards ──
+   The <BorderGlow> component (border-glow.js) owns its own background/border and
+   would visually replace the glass card look above if used as a wrapper, so instead
+   its pointer-tracking math is folded into the shared mousemove handler in app.jsx
+   (the one that already drives --mouse-x/--mouse-y) and painted via two small spans
+   injected next to each .card-rim's content — .card-rim's own ::before/::after are
+   already spoken for by the spotlight/rim-light above. */
+.card-rim{--bg-edge:0;--bg-angle:45deg;}
+.card-rim>.bg-ring,.card-rim>.bg-bloom{position:absolute;pointer-events:none;border-radius:inherit;opacity:0;}
+@media(hover:hover) and (pointer:fine){
+  .card-rim>.bg-ring,.card-rim>.bg-bloom{transition:opacity .35s ease;}
+  .card-rim>.bg-ring{
+    inset:0;z-index:2;
+    mask-image:conic-gradient(from var(--bg-angle) at center,black 25%,transparent 40%,transparent 60%,black 75%);
+    -webkit-mask-image:conic-gradient(from var(--bg-angle) at center,black 25%,transparent 40%,transparent 60%,black 75%);
+  }
+  /* Thin mesh-gradient border line (matches reference ::before) — painted only in the
+     ring band between the box edge and 1.5px in, via mask-composite:exclude, so the
+     glass card's own translucent background/content underneath is never occluded. */
+  .card-rim>.bg-ring::before{
+    content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;box-sizing:border-box;
+    background:
+      radial-gradient(at 80% 55%,#c084fc 0px,transparent 50%),
+      radial-gradient(at 69% 34%,#f472b6 0px,transparent 50%),
+      radial-gradient(at 8% 6%,#38bdf8 0px,transparent 50%),
+      radial-gradient(at 41% 38%,#c084fc 0px,transparent 50%),
+      radial-gradient(at 86% 85%,#f472b6 0px,transparent 50%),
+      radial-gradient(at 82% 18%,#38bdf8 0px,transparent 50%),
+      radial-gradient(at 51% 4%,#f472b6 0px,transparent 50%);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+  }
+  .card-rim:hover>.bg-ring{opacity:calc((var(--bg-edge) - 50) / 50);}
+  .card-rim>.bg-bloom{
+    inset:-40px;z-index:3;mix-blend-mode:plus-lighter;
+    mask-image:conic-gradient(from var(--bg-angle) at center,black 2.5%,transparent 10%,transparent 90%,black 97.5%);
+    -webkit-mask-image:conic-gradient(from var(--bg-angle) at center,black 2.5%,transparent 10%,transparent 90%,black 97.5%);
+  }
+  .card-rim:hover>.bg-bloom{opacity:calc((var(--bg-edge) - 30) / 70);}
+  .card-rim>.bg-bloom::before{
+    content:'';position:absolute;inset:40px;border-radius:inherit;
+    box-shadow:
+      inset 0 0 0 1px hsl(40deg 80% 80% / 100%),
+      inset 0 0 3px 0 hsl(40deg 80% 80% / 50%),
+      inset 0 0 15px 0 hsl(40deg 80% 80% / 30%),
+      inset 0 0 50px 2px hsl(40deg 80% 80% / 10%),
+      0 0 3px 0 hsl(40deg 80% 80% / 50%),
+      0 0 15px 0 hsl(40deg 80% 80% / 30%),
+      0 0 50px 2px hsl(40deg 80% 80% / 10%);
+  }
+}
+
+/* ── BorderGlow component (border-glow.js) — own namespace, unrelated to .card-rim above ── */
+.border-glow-card{
+  --edge-proximity:0;--cursor-angle:45deg;--edge-sensitivity:30;
+  --color-sensitivity:calc(var(--edge-sensitivity) + 20);
+  --border-radius:28px;--glow-padding:40px;--cone-spread:25;
+  position:relative;border-radius:var(--border-radius);isolation:isolate;
+  transform:translate3d(0,0,0.01px);display:grid;
+  border:1px solid rgb(255 255 255 / 15%);background:var(--card-bg,#120F17);overflow:visible;
+  box-shadow:rgba(0,0,0,0.1) 0px 1px 2px,rgba(0,0,0,0.1) 0px 2px 4px,rgba(0,0,0,0.1) 0px 4px 8px,rgba(0,0,0,0.1) 0px 8px 16px,rgba(0,0,0,0.1) 0px 16px 32px,rgba(0,0,0,0.1) 0px 32px 64px;
+}
+.border-glow-card::before,.border-glow-card::after,.border-glow-card>.edge-light{
+  content:"";position:absolute;inset:0;border-radius:inherit;transition:opacity 0.25s ease-out;z-index:-1;
+}
+.border-glow-card:not(:hover):not(.sweep-active)::before,
+.border-glow-card:not(:hover):not(.sweep-active)::after,
+.border-glow-card:not(:hover):not(.sweep-active)>.edge-light{opacity:0;transition:opacity 0.75s ease-in-out;}
+.border-glow-card::before{
+  border:1px solid transparent;
+  background:
+    linear-gradient(var(--card-bg,#120F17) 0 100%) padding-box,
+    linear-gradient(rgb(255 255 255 / 0%) 0% 100%) border-box,
+    var(--gradient-one,radial-gradient(at 80% 55%,hsla(268,100%,76%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-two,radial-gradient(at 69% 34%,hsla(349,100%,74%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-three,radial-gradient(at 8% 6%,hsla(136,100%,78%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-four,radial-gradient(at 41% 38%,hsla(192,100%,64%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-five,radial-gradient(at 86% 85%,hsla(186,100%,74%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-six,radial-gradient(at 82% 18%,hsla(52,100%,65%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-seven,radial-gradient(at 51% 4%,hsla(12,100%,72%,1) 0px,transparent 50%)) border-box,
+    var(--gradient-base,linear-gradient(#c299ff 0 100%)) border-box;
+  opacity:calc((var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
+  mask-image:conic-gradient(from var(--cursor-angle) at center,black calc(var(--cone-spread) * 1%),transparent calc((var(--cone-spread) + 15) * 1%),transparent calc((100 - var(--cone-spread) - 15) * 1%),black calc((100 - var(--cone-spread)) * 1%));
+}
+.border-glow-card::after{
+  border:1px solid transparent;
+  background:
+    var(--gradient-one,radial-gradient(at 80% 55%,hsla(268,100%,76%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-two,radial-gradient(at 69% 34%,hsla(349,100%,74%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-three,radial-gradient(at 8% 6%,hsla(136,100%,78%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-four,radial-gradient(at 41% 38%,hsla(192,100%,64%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-five,radial-gradient(at 86% 85%,hsla(186,100%,74%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-six,radial-gradient(at 82% 18%,hsla(52,100%,65%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-seven,radial-gradient(at 51% 4%,hsla(12,100%,72%,1) 0px,transparent 50%)) padding-box,
+    var(--gradient-base,linear-gradient(#c299ff 0 100%)) padding-box;
+  mask-image:
+    linear-gradient(to bottom,black,black),
+    radial-gradient(ellipse at 50% 50%,black 40%,transparent 65%),
+    radial-gradient(ellipse at 66% 66%,black 5%,transparent 40%),
+    radial-gradient(ellipse at 33% 33%,black 5%,transparent 40%),
+    radial-gradient(ellipse at 66% 33%,black 5%,transparent 40%),
+    radial-gradient(ellipse at 33% 66%,black 5%,transparent 40%),
+    conic-gradient(from var(--cursor-angle) at center,transparent 5%,black 15%,black 85%,transparent 95%);
+  mask-composite:subtract,add,add,add,add,add;
+  opacity:calc(var(--fill-opacity,0.5) * (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
+  mix-blend-mode:soft-light;
+}
+.border-glow-card>.edge-light{
+  inset:calc(var(--glow-padding) * -1);pointer-events:none;z-index:1;
+  mask-image:conic-gradient(from var(--cursor-angle) at center,black 2.5%,transparent 10%,transparent 90%,black 97.5%);
+  opacity:calc((var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)));
+  mix-blend-mode:plus-lighter;
+}
+.border-glow-card>.edge-light::before{
+  content:"";position:absolute;inset:var(--glow-padding);border-radius:inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--glow-color,hsl(40deg 80% 80% / 100%)),
+    inset 0 0 1px 0 var(--glow-color-60,hsl(40deg 80% 80% / 60%)),
+    inset 0 0 3px 0 var(--glow-color-50,hsl(40deg 80% 80% / 50%)),
+    inset 0 0 6px 0 var(--glow-color-40,hsl(40deg 80% 80% / 40%)),
+    inset 0 0 15px 0 var(--glow-color-30,hsl(40deg 80% 80% / 30%)),
+    inset 0 0 25px 2px var(--glow-color-20,hsl(40deg 80% 80% / 20%)),
+    inset 0 0 50px 2px var(--glow-color-10,hsl(40deg 80% 80% / 10%)),
+    0 0 1px 0 var(--glow-color-60,hsl(40deg 80% 80% / 60%)),
+    0 0 3px 0 var(--glow-color-50,hsl(40deg 80% 80% / 50%)),
+    0 0 6px 0 var(--glow-color-40,hsl(40deg 80% 80% / 40%)),
+    0 0 15px 0 var(--glow-color-30,hsl(40deg 80% 80% / 30%)),
+    0 0 25px 2px var(--glow-color-20,hsl(40deg 80% 80% / 20%)),
+    0 0 50px 2px var(--glow-color-10,hsl(40deg 80% 80% / 10%));
+}
+.border-glow-inner{display:flex;flex-direction:column;position:relative;overflow:auto;z-index:1;}
 /* ── Monitoring panel entry ── */
 @keyframes backdrop-in{from{opacity:0;}to{opacity:1;}}
 @keyframes panel-in{from{opacity:0;transform:scale(0.97) translateY(8px);}to{opacity:1;transform:scale(1) translateY(0);}}
 
 /* ── Taste: accessibility + typography utilities ── */
 html{scroll-behavior:smooth;}
-button:focus-visible{outline:2px solid rgba(91,140,255,0.7);outline-offset:3px;border-radius:8px;}
+button:focus-visible{outline:2px solid rgba(255,159,252,0.7);outline-offset:3px;border-radius:8px;}
 
 /* ── Emil: button press feedback ── */
 button{transition:transform 140ms ease-out;}
@@ -100,7 +239,7 @@ button:active:not([disabled]){transform:scale(0.97);}
 }
 .startup-loader{
   width:200px;height:1px;
-  background:rgba(30,100,255,0.12);
+  background:rgba(230,50,215,0.12);
   border-radius:1px;
   overflow:hidden;
   position:relative;
@@ -108,14 +247,29 @@ button:active:not([disabled]){transform:scale(0.97);}
 .startup-loader::after{
   content:'';
   position:absolute;top:0;bottom:0;left:0;width:50%;
-  background:linear-gradient(90deg,transparent,rgba(30,100,255,0.95),rgba(160,200,255,0.8),rgba(30,100,255,0.95),transparent);
+  background:linear-gradient(90deg,transparent,rgba(230,50,215,0.95),rgba(255,190,250,0.8),rgba(230,50,215,0.95),transparent);
   animation:startup-scan 1.8s cubic-bezier(0.4,0,0.6,1) infinite;
 }
 .startup-label{
   font-size:11px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;
-  color:rgba(30,100,255,0.45);font-family:'Geist',system-ui,sans-serif;
+  color:rgba(230,50,215,0.45);font-family:'Geist',system-ui,sans-serif;
 }
 .dashboard-reveal{animation:dashboard-reveal 600ms var(--ease-out) both;}
+
+/* ── GlassSurface retrofit on .card-rim (glass-surface.js attaches the SVG
+   displacement filter via a callback ref; this points backdrop-filter at it).
+   !important is required because card()/fCard()/PCARD in app.jsx set
+   backdropFilter inline and React re-applies that literal value on every
+   re-render — the CSS class alone would lose that fight without !important.
+   Scoped to "no-preference" so users with reduced-transparency enabled keep
+   the plain solid-background fallback below untouched. ── */
+.glass-surface__filter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:-1;}
+@media (prefers-reduced-transparency: no-preference) {
+  .card-rim.glass-surface--svg{
+    backdrop-filter:var(--filter-id,none) saturate(var(--glass-saturation,1.4)) !important;
+    -webkit-backdrop-filter:var(--filter-id,none) saturate(var(--glass-saturation,1.4)) !important;
+  }
+}
 
 /* ── Reduced transparency: solid fallbacks for glass surfaces ── */
 @media (prefers-reduced-transparency: reduce) {
@@ -125,5 +279,5 @@ button:active:not([disabled]){transform:scale(0.97);}
 
 /* ── Boardroom session log timeline ── */
 .br-tl-wrap{position:relative;display:flex;flex-direction:column;gap:14px;}
-.br-tl-wrap::before{content:'';position:absolute;left:15px;top:15px;bottom:15px;width:2px;background:rgba(91,140,255,0.18);z-index:0;}
+.br-tl-wrap::before{content:'';position:absolute;left:15px;top:15px;bottom:15px;width:2px;background:rgba(255,159,252,0.18);z-index:0;}
 .br-tl-item{position:relative;display:flex;gap:12px;align-items:flex-start;}

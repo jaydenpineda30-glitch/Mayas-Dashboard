@@ -41,6 +41,16 @@ function trk(name) {
     if (window.UsageTracker) window.UsageTracker.track(name);
   } catch (_) {}
 }
+// LightPillar background effect from light-pillar.js (loads three.js from CDN on demand)
+var LightPillar = window.LightPillar;
+// GlassSurface liquid-glass filter from glass-surface.js — callback ref attached to every
+// .card-rim div. Reads the element's own inline border-radius (cards use 20, some smaller
+// widgets like the weather card use 16) so the displacement map's edge rounding matches.
+function glassAttach(el) {
+  if (el && window.GlassSurfaceAttach) window.GlassSurfaceAttach(el, {
+    borderRadius: parseFloat(el.style.borderRadius) || 20
+  });
+}
 // Use the enhanced ErrorBoundary from error-boundary.js if it loaded, otherwise inline fallback
 var ErrorBoundary = window.ErrorBoundary || /*#__PURE__*/function (_React$Component) {
   _inherits(_class, _React$Component);
@@ -94,8 +104,8 @@ var T = {
   text: "#e6ecf5",
   text2: "#9aa2b2",
   text3: "rgba(255,255,255,0.30)",
-  accent: "#5b8cff",
-  accentBg: "rgba(91,140,255,0.15)",
+  accent: "#FF9FFC",
+  accentBg: "rgba(255,159,252,0.15)",
   danger: "#ff6b6b",
   dangerBg: "rgba(255,107,107,0.15)",
   success: "#69f0ae",
@@ -535,30 +545,30 @@ var btnGlass = {
   appearance: "none",
   padding: "6px 13px",
   borderRadius: 999,
-  border: "1px solid rgba(91,140,255,0.35)",
-  background: "rgba(91,140,255,0.14)",
-  color: "rgba(180,210,255,0.92)",
+  border: "1px solid rgba(255,159,252,0.35)",
+  background: "rgba(255,159,252,0.14)",
+  color: "rgba(255,210,250,0.92)",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 500,
-  boxShadow: "inset 0 1px 0 rgba(91,140,255,0.18)",
+  boxShadow: "inset 0 1px 0 rgba(255,159,252,0.18)",
   whiteSpace: "nowrap"
 };
 var btnGlassP = {
   appearance: "none",
   padding: "6px 14px",
   borderRadius: 999,
-  border: "1px solid rgba(91,140,255,0.55)",
-  background: "linear-gradient(135deg,rgba(91,140,255,0.88),rgba(50,85,204,0.92))",
+  border: "1px solid rgba(255,159,252,0.55)",
+  background: "linear-gradient(135deg,rgba(255,159,252,0.88),rgba(178,58,168,0.92))",
   color: "#ffffff",
   cursor: "pointer",
   fontSize: 12,
   fontWeight: 600,
-  boxShadow: "0 2px 12px rgba(50,90,200,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",
+  boxShadow: "0 2px 12px rgba(178,58,168,0.40),inset 0 1px 0 rgba(255,255,255,0.22)",
   whiteSpace: "nowrap"
 };
 // ── Card surface: soft white "aurora" bloom from the TOP-RIGHT corner + elevated shadow so cards pop ──
-var cardBg = "radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.06) 40%,transparent 65%),radial-gradient(ellipse 108% 60px at 100% 100%,rgba(255,255,255,0.09) 0%,rgba(255,255,255,0.02) 40%,transparent 65%),rgba(18,22,42,0.82)";
+var cardBg = "radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.06) 40%,transparent 65%),radial-gradient(ellipse 108% 60px at 100% 100%,rgba(255,255,255,0.09) 0%,rgba(255,255,255,0.02) 40%,transparent 65%),rgba(58,28,54,0.70)";
 var cardShadow = "0 18px 46px rgba(0,0,0,0.52),0 6px 16px rgba(0,0,0,0.34),inset 0 1px 0 rgba(255,255,255,0.22)";
 var cardShadowSoft = "0 10px 26px rgba(0,0,0,0.44),inset 0 1px 0 rgba(255,255,255,0.18)";
 var INIT = {
@@ -826,8 +836,8 @@ function renderMd(text) {
           inline.push( /*#__PURE__*/React.createElement("span", {
             key: 'w' + i + '_' + j + '_' + k,
             style: {
-              color: '#5b8cff',
-              background: 'rgba(91,140,255,0.10)',
+              color: '#FF9FFC',
+              background: 'rgba(255,159,252,0.10)',
               padding: '1px 6px',
               borderRadius: 4,
               fontWeight: 500,
@@ -1081,7 +1091,8 @@ function WeatherWidget(props) {
     return WX_DAYS[d.getDay()] + " " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
   }
   return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-    className: "glow-item",
+    className: "card-rim",
+    ref: glassAttach,
     style: {
       background: cardBg,
       backdropFilter: "blur(24px) saturate(1.4)",
@@ -1197,7 +1208,7 @@ function WeatherWidget(props) {
       margin: mob ? "56px auto 0" : "24px auto",
       background: "rgba(11,14,40,0.99)",
       borderRadius: mob ? "16px 16px 0 0" : "20px",
-      border: "0.5px solid rgba(91,140,255,0.3)",
+      border: "0.5px solid rgba(255,159,252,0.3)",
       boxShadow: "0 20px 60px rgba(0,0,0,0.85)",
       overflow: "hidden",
       minHeight: mob ? "calc(100vh - 56px)" : "auto"
@@ -1345,7 +1356,7 @@ function WeatherWidget(props) {
         textAlign: "center",
         padding: "12px 8px",
         borderRadius: 12,
-        background: isNow ? "rgba(91,140,255,0.18)" : "rgba(255,255,255,0.03)",
+        background: isNow ? "rgba(255,159,252,0.18)" : "rgba(255,255,255,0.03)",
         border: "0.5px solid " + (isNow ? T.accent + "" : T.border),
         minWidth: 64,
         position: "relative"
@@ -1416,7 +1427,7 @@ function WeatherWidget(props) {
         gap: 10,
         padding: "10px 14px",
         borderRadius: 12,
-        background: isSel ? "rgba(91,140,255,0.1)" : "rgba(255,255,255,0.02)",
+        background: isSel ? "rgba(255,159,252,0.1)" : "rgba(255,255,255,0.02)",
         border: "0.5px solid " + (isSel ? T.accent : T.border),
         cursor: "pointer",
         marginBottom: 6,
@@ -1479,8 +1490,8 @@ function WeatherWidget(props) {
         padding: "14px 16px",
         marginBottom: 6,
         borderRadius: 10,
-        background: "rgba(91,140,255,0.06)",
-        border: "0.5px solid rgba(91,140,255,0.2)"
+        background: "rgba(255,159,252,0.06)",
+        border: "0.5px solid rgba(255,159,252,0.2)"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -1540,56 +1551,53 @@ function FinanceSection(_ref) {
     _useState12 = _slicedToArray(_useState11, 2),
     month = _useState12[0],
     setMonth = _useState12[1];
-  var _useState13 = useState({
-      name: "",
-      amount: "",
-      cat: "Other"
-    }),
+  var _useState13 = useState(null),
     _useState14 = _slicedToArray(_useState13, 2),
-    expForm = _useState14[0],
-    setExpForm = _useState14[1];
-  var _useState15 = useState(null),
-    _useState16 = _slicedToArray(_useState15, 2),
-    editExpId = _useState16[0],
-    setEditExpId = _useState16[1];
-  var _useState17 = useState({
+    editExpId = _useState14[0],
+    setEditExpId = _useState14[1];
+  var _useState15 = useState({
       name: "",
       amount: "",
       cat: "Other"
     }),
+    _useState16 = _slicedToArray(_useState15, 2),
+    editExpForm = _useState16[0],
+    setEditExpForm = _useState16[1];
+  var _useState17 = useState(false),
     _useState18 = _slicedToArray(_useState17, 2),
-    editExpForm = _useState18[0],
-    setEditExpForm = _useState18[1];
-  var _useState19 = useState(false),
+    editSrc = _useState18[0],
+    setEditSrc = _useState18[1];
+  var _useState19 = useState(null),
     _useState20 = _slicedToArray(_useState19, 2),
-    editSrc = _useState20[0],
-    setEditSrc = _useState20[1];
-  var _useState21 = useState(false),
+    editRecId = _useState20[0],
+    setEditRecId = _useState20[1];
+  var _useState21 = useState({
+      name: "",
+      amount: "",
+      cat: "Bills",
+      dueDay: ""
+    }),
     _useState22 = _slicedToArray(_useState21, 2),
-    showRecMgr = _useState22[0],
-    setShowRecMgr = _useState22[1];
-  var _useState23 = useState(null),
+    editRecForm = _useState22[0],
+    setEditRecForm = _useState22[1];
+  var _useState23 = useState(false),
     _useState24 = _slicedToArray(_useState23, 2),
-    editRecId = _useState24[0],
-    setEditRecId = _useState24[1];
+    showAddForm = _useState24[0],
+    setShowAddForm = _useState24[1];
   var _useState25 = useState({
       name: "",
       amount: "",
-      cat: "Bills",
+      cat: "Other",
+      repeats: false,
       dueDay: ""
     }),
     _useState26 = _slicedToArray(_useState25, 2),
-    editRecForm = _useState26[0],
-    setEditRecForm = _useState26[1];
-  var _useState27 = useState({
-      name: "",
-      amount: "",
-      cat: "Bills",
-      dueDay: ""
-    }),
+    addForm = _useState26[0],
+    setAddForm = _useState26[1];
+  var _useState27 = useState(false),
     _useState28 = _slicedToArray(_useState27, 2),
-    recForm = _useState28[0],
-    setRecForm = _useState28[1];
+    showDetails = _useState28[0],
+    setShowDetails = _useState28[1];
   var fBtnP = _objectSpread({}, btnGlassP);
   var fInp = {
     width: "100%",
@@ -1645,10 +1653,11 @@ function FinanceSection(_ref) {
   function fmtRound(n) {
     return Math.round(n).toLocaleString("en-AU");
   }
-  var CATS = ["Bills", "Addiction", "Other"];
+  var CATS = ["Bills", "Food", "Fun", "Other"];
   var CAT_COL = {
     Bills: T.accent,
-    Addiction: T.danger,
+    Food: T.success,
+    Fun: "#b3acff",
     Other: T.warn
   };
   var sources = data.sources || [{
@@ -1765,35 +1774,6 @@ function FinanceSection(_ref) {
   });
   var curDate = new Date(month + "-15");
   var futureMonthsInYear = 11 - curDate.getMonth();
-  function addExpense() {
-    if (window.DataValidator) {
-      var r = DataValidator.validate("financeEntry", {
-        amount: Number(expForm.amount),
-        category: expForm.cat || "Other",
-        date: month + "-01"
-      });
-      if (!r.valid) {
-        if (window.showToast) showToast(r.firstError);
-        return;
-      }
-    } else if (!expForm.name || !expForm.amount) return;
-    trk("finance.expense_add");
-    onUpdate(_objectSpread(_objectSpread({}, data), {}, {
-      expenses: allExpenses.concat([{
-        id: Date.now(),
-        name: expForm.name,
-        amount: Number(expForm.amount),
-        cat: expForm.cat,
-        month: month
-      }])
-    }));
-    setExpForm({
-      name: "",
-      amount: "",
-      cat: "Other"
-    });
-    if (window.showToast) showToast("Expense added!", "success");
-  }
   function removeOneOff(id) {
     onUpdate(_objectSpread(_objectSpread({}, data), {}, {
       expenses: allExpenses.filter(function (e) {
@@ -1857,34 +1837,64 @@ function FinanceSection(_ref) {
     }));
     setEditRecId(null);
   }
-  function addRecurring() {
-    if (window.DataValidator) {
-      var r = DataValidator.validate("financeEntry", {
-        amount: Number(recForm.amount),
-        category: recForm.cat || "Bills",
-        date: month + "-01"
-      });
-      if (!r.valid) {
-        if (window.showToast) showToast(r.firstError);
-        return;
-      }
-    } else if (!recForm.name || !recForm.amount) return;
-    onUpdate(_objectSpread(_objectSpread({}, data), {}, {
-      recurringTemplates: recurringTemplates.concat([{
-        id: "r" + Date.now(),
-        name: recForm.name,
-        amount: Number(recForm.amount),
-        cat: recForm.cat,
-        dueDay: Number(recForm.dueDay) || null
-      }])
-    }));
-    setRecForm({
+  // Unified add — one form for both one-off transactions and recurring bills,
+  // toggled via addForm.repeats. Replaces the old separate addExpense/addRecurring
+  // forms (one always-visible, one hidden behind a "Manage" toggle).
+  function submitAdd() {
+    if (addForm.repeats) {
+      if (window.DataValidator) {
+        var r = DataValidator.validate("financeEntry", {
+          amount: Number(addForm.amount),
+          category: addForm.cat || "Bills",
+          date: month + "-01"
+        });
+        if (!r.valid) {
+          if (window.showToast) showToast(r.firstError);
+          return;
+        }
+      } else if (!addForm.name || !addForm.amount) return;
+      onUpdate(_objectSpread(_objectSpread({}, data), {}, {
+        recurringTemplates: recurringTemplates.concat([{
+          id: "r" + Date.now(),
+          name: addForm.name,
+          amount: Number(addForm.amount),
+          cat: addForm.cat,
+          dueDay: Number(addForm.dueDay) || null
+        }])
+      }));
+      if (window.showToast) showToast("Recurring bill added!", "success");
+    } else {
+      if (window.DataValidator) {
+        var _r2 = DataValidator.validate("financeEntry", {
+          amount: Number(addForm.amount),
+          category: addForm.cat || "Other",
+          date: month + "-01"
+        });
+        if (!_r2.valid) {
+          if (window.showToast) showToast(_r2.firstError);
+          return;
+        }
+      } else if (!addForm.name || !addForm.amount) return;
+      trk("finance.expense_add");
+      onUpdate(_objectSpread(_objectSpread({}, data), {}, {
+        expenses: allExpenses.concat([{
+          id: Date.now(),
+          name: addForm.name,
+          amount: Number(addForm.amount),
+          cat: addForm.cat,
+          month: month
+        }])
+      }));
+      if (window.showToast) showToast("Expense added!", "success");
+    }
+    setAddForm({
       name: "",
       amount: "",
-      cat: "Bills",
+      cat: "Other",
+      repeats: false,
       dueDay: ""
     });
-    if (window.showToast) showToast("Recurring entry added!", "success");
+    setShowAddForm(false);
   }
   function updateSourceIncome(srcId, val) {
     var mi = _objectSpread(_objectSpread({}, monthlyIncome), {}, _defineProperty({}, month, _objectSpread(_objectSpread({}, monthlyIncome[month] || {}), {}, _defineProperty({}, srcId, Number(val)))));
@@ -1950,785 +1960,42 @@ function FinanceSection(_ref) {
   var sgPerMonth = sgMonthsLeft > 0 ? sgRemaining / sgMonthsLeft : null;
   var sgShiftsNeeded = sgPerMonth && hourlyRate > 0 ? Math.ceil(sgPerMonth / (hourlyRate * 6)) : null;
   var sgProgress = sgTarget > 0 ? Math.min(100, Math.round(sgCurrent / sgTarget * 100)) : 0;
-  return /*#__PURE__*/React.createElement("div", {
-    style: {
-      maxWidth: 700
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 16
-    }
-  }, /*#__PURE__*/React.createElement("button", {
-    style: editPill,
-    onClick: function onClick() {
-      setEditRecId(null);
-      setMonth(shiftMonth(-1));
-    }
-  }, "\u2190 prev"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      flex: 1,
-      textAlign: "center",
-      fontSize: 15,
-      fontWeight: 700,
-      color: T.text
-    }
-  }, fmtM(month)), /*#__PURE__*/React.createElement("button", {
-    style: editPill,
-    onClick: function onClick() {
-      setEditRecId(null);
-      setMonth(shiftMonth(1));
-    }
-  }, "next \u2192")), function () {
-    function cellEdge(g) {
-      if (!g) return {};
-      var rgb = g === "rgba(105,240,174,1)" ? "105,240,174" : g === "rgba(255,209,102,1)" ? "255,209,102" : "255,107,107";
-      return {
-        borderBottom: "1.5px solid rgba(" + rgb + ",0.45)",
-        boxShadow: "inset 0 -10px 22px rgba(" + rgb + ",0.16)"
-      };
-    }
-    var dispRatio = totalIncome > 0 ? disposableLeft / totalIncome : 0;
-    var chips = [{
-      label: "Income",
-      value: "$" + fmtRound(totalIncome),
-      sub: "manual entry",
-      col: T.text,
-      glow: "rgba(105,240,174,1)"
-    }, {
-      label: "Expenses",
-      value: "−$" + fmtRound(totalExpenses),
-      sub: recurringThisMonth.length + " fixed · " + oneOffThisMonth.length + " variable",
-      col: T.text,
-      glow: "rgba(255,107,107,1)"
-    }, {
-      label: "Net",
-      value: (net >= 0 ? "+$" : "−$") + fmtRound(Math.abs(net)),
-      sub: net >= 0 ? "surplus" : "shortfall",
-      col: T.text,
-      glow: net >= 0 ? "rgba(105,240,174,1)" : "rgba(255,107,107,1)"
-    }, {
-      label: "Disposable",
-      value: (disposableLeft >= 0 ? "$" : "−$") + fmtRound(Math.abs(disposableLeft)),
-      sub: _sgCommit > 0 ? "after bills, one-offs & savings" : "after bills & one-offs",
-      col: T.text,
-      glow: disposableLeft <= 0 ? "rgba(255,107,107,1)" : dispRatio < 0.15 ? "rgba(255,209,102,1)" : "rgba(105,240,174,1)"
-    }];
-    var stripBase = {
-      background: cardBg,
-      backdropFilter: "blur(24px) saturate(1.4)",
-      WebkitBackdropFilter: "blur(24px) saturate(1.4)",
-      border: "1px solid rgba(255,255,255,0.10)",
-      borderRadius: 14,
-      overflow: "hidden",
-      marginBottom: 14,
-      boxShadow: cardShadow
-    };
-    var cell = {
-      padding: mob ? "11px 14px" : "13px 20px"
-    };
-    var divV = {
-      width: 1,
-      flexShrink: 0,
-      alignSelf: "stretch",
-      background: "rgba(255,255,255,0.07)"
-    };
-    if (mob) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: _objectSpread(_objectSpread({}, stripBase), {}, {
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 0,
-          backgroundColor: "rgba(255,255,255,0.07)"
+  // One-time migration: legacy "Addiction" category (carried over from Jayden's own
+  // setup) becomes "Other". Runs only when a stale entry is actually found.
+  useEffect(function () {
+    var hasStale = allExpenses.some(function (e) {
+      return e.cat === "Addiction";
+    }) || recurringTemplates.some(function (t) {
+      return t.cat === "Addiction";
+    });
+    if (hasStale) {
+      onUpdate(_objectSpread(_objectSpread({}, data), {}, {
+        expenses: allExpenses.map(function (e) {
+          return e.cat === "Addiction" ? _objectSpread(_objectSpread({}, e), {}, {
+            cat: "Other"
+          }) : e;
+        }),
+        recurringTemplates: recurringTemplates.map(function (t) {
+          return t.cat === "Addiction" ? _objectSpread(_objectSpread({}, t), {}, {
+            cat: "Other"
+          }) : t;
         })
-      }, chips.map(function (s, i) {
-        return /*#__PURE__*/React.createElement("div", {
-          key: s.label,
-          style: _objectSpread(_objectSpread({}, cell), cellEdge(s.glow))
-        }, /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: 9,
-            fontWeight: 600,
-            color: T.text3,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            marginBottom: 4
-          }
-        }, s.label), /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: 17,
-            fontWeight: 500,
-            letterSpacing: "-0.02em",
-            color: s.col,
-            lineHeight: 1.1,
-            fontVariantNumeric: "tabular-nums"
-          }
-        }, s.value), /*#__PURE__*/React.createElement("div", {
-          style: {
-            fontSize: 9,
-            color: T.text3,
-            marginTop: 3
-          }
-        }, s.sub));
       }));
     }
-    return /*#__PURE__*/React.createElement("div", {
-      style: _objectSpread(_objectSpread({}, stripBase), {}, {
-        display: "flex"
-      })
-    }, chips.map(function (s, i) {
-      return /*#__PURE__*/React.createElement(React.Fragment, {
-        key: s.label
-      }, i > 0 && /*#__PURE__*/React.createElement("div", {
-        style: divV
-      }), /*#__PURE__*/React.createElement("div", {
-        style: _objectSpread(_objectSpread({}, cell), {}, {
-          flex: 1
-        }, cellEdge(s.glow))
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 9,
-          fontWeight: 600,
-          color: T.text3,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          marginBottom: 5
-        }
-      }, s.label), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 20,
-          fontWeight: 500,
-          letterSpacing: "-0.02em",
-          color: s.col,
-          lineHeight: 1.1,
-          fontVariantNumeric: "tabular-nums"
-        }
-      }, s.value), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 9,
-          color: T.text3,
-          marginTop: 4
-        }
-      }, s.sub)));
-    }));
-  }(), isCurrentMonth && totalExpenses > 0 && function () {
-    var over = burnDiff > 0;
-    var edgeRgb = over ? "255,107,107" : "105,240,174";
-    var edgeSt = {
-      borderBottom: "1.5px solid rgba(" + edgeRgb + ",0.45)",
-      boxShadow: "inset 0 -10px 22px rgba(" + edgeRgb + ",0.13)," + cardShadow
-    };
-    var divV = {
-      width: 1,
-      flexShrink: 0,
-      alignSelf: "stretch",
-      background: "rgba(255,255,255,0.07)"
-    };
-    var seg = {
-      padding: mob ? "10px 12px" : "11px 18px"
-    };
-    var lbl = {
-      fontSize: 9,
-      fontWeight: 600,
-      color: T.text3,
-      textTransform: "uppercase",
-      letterSpacing: "0.08em",
-      marginBottom: 4
-    };
-    return /*#__PURE__*/React.createElement("div", {
-      style: _objectSpread({
-        display: "flex",
-        background: cardBg,
-        backdropFilter: "blur(24px) saturate(1.4)",
-        WebkitBackdropFilter: "blur(24px) saturate(1.4)",
-        border: "1px solid rgba(255,255,255,0.10)",
-        borderRadius: 14,
-        overflow: "hidden",
-        marginBottom: 12
-      }, edgeSt)
-    }, /*#__PURE__*/React.createElement("div", {
-      style: _objectSpread(_objectSpread({}, seg), {}, {
-        flex: 1
-      })
-    }, /*#__PURE__*/React.createElement("div", {
-      style: lbl
-    }, "Daily avg"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: mob ? 13 : 15,
-        fontWeight: 500,
-        color: T.text,
-        letterSpacing: "-0.01em"
-      }
-    }, "$", fmtRound(dailyRate), "/day")), /*#__PURE__*/React.createElement("div", {
-      style: divV
-    }), /*#__PURE__*/React.createElement("div", {
-      style: _objectSpread(_objectSpread({}, seg), {}, {
-        flex: 2
-      })
-    }, /*#__PURE__*/React.createElement("div", {
-      style: lbl
-    }, "Projected spend"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: mob ? 13 : 15,
-        fontWeight: 500,
-        color: T.text,
-        letterSpacing: "-0.01em"
-      }
-    }, "$", fmtRound(projectedMonthly), " ", /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        fontWeight: 400,
-        color: T.text3
-      }
-    }, "of $", fmtRound(totalIncome)))), /*#__PURE__*/React.createElement("div", {
-      style: divV
-    }), /*#__PURE__*/React.createElement("div", {
-      style: _objectSpread(_objectSpread({}, seg), {}, {
-        flexShrink: 0
-      })
-    }, /*#__PURE__*/React.createElement("div", {
-      style: lbl
-    }, "Month end"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: mob ? 13 : 15,
-        fontWeight: 500,
-        color: over ? T.danger : T.success,
-        letterSpacing: "-0.01em"
-      }
-    }, over ? "▲ $" + fmtRound(burnDiff) + " over" : "✓ $" + fmtRound(Math.abs(burnDiff)) + " to spare")));
-  }(), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: mob ? "1fr" : "1fr 1fr",
-      gap: 12,
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "card-rim",
-    style: fCard()
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: fST
-  }, "Income Sources"), /*#__PURE__*/React.createElement("button", {
-    style: editSrc ? _objectSpread(_objectSpread({}, editPill), {}, {
-      color: T.accent,
-      border: "1px solid rgba(91,140,255,0.5)",
-      background: "rgba(91,140,255,0.14)"
-    }) : editPill,
-    onClick: function onClick() {
-      setEditSrc(function (s) {
-        return !s;
-      });
-    }
-  }, /*#__PURE__*/React.createElement(UIcon, {
-    name: "pencil",
-    size: 11
-  }), editSrc ? "Done" : "Edit")), sources.map(function (s) {
-    var val = srcAmounts[s.id] !== undefined ? srcAmounts[s.id] : s.amount || "";
-    return /*#__PURE__*/React.createElement("div", {
-      key: s.id,
-      style: {
-        position: "relative",
-        padding: "9px 12px",
-        paddingLeft: 14,
-        borderRadius: 8,
-        background: T.bg3,
-        border: "0.5px solid " + T.border,
-        marginBottom: 6,
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "absolute",
-        left: 0,
-        top: 6,
-        bottom: 6,
-        width: 2,
-        borderRadius: 1,
-        background: T.success,
-        opacity: 0.55
-      }
-    }), editSrc && /*#__PURE__*/React.createElement("input", {
-      style: _objectSpread(_objectSpread({}, fInp), {}, {
-        marginBottom: 5,
-        fontSize: 11
-      }),
-      placeholder: "Source " + s.id,
-      value: s.name,
-      onChange: function onChange(ev) {
-        updateSourceName(s.id, ev.target.value);
-      }
-    }), !editSrc && /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 11,
-        color: T.text2,
-        marginBottom: 4
-      }
-    }, s.name || "Source " + s.id), /*#__PURE__*/React.createElement("input", {
-      style: _objectSpread(_objectSpread({}, fInp), {}, {
-        padding: "4px 8px",
-        fontSize: 13,
-        fontWeight: 600
-      }),
-      type: "number",
-      step: "0.01",
-      placeholder: "0.00",
-      value: val,
-      onBlur: function onBlur() {
-        trk("finance.income_edit");
-      },
-      onChange: function onChange(ev) {
-        updateSourceIncome(s.id, ev.target.value);
-      }
-    }));
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "relative",
-      padding: "9px 12px",
-      paddingLeft: 14,
-      borderRadius: 8,
-      background: T.bg3,
-      border: "0.5px solid " + T.border,
-      marginBottom: 6,
-      overflow: "hidden"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      left: 0,
-      top: 6,
-      bottom: 6,
-      width: 2,
-      borderRadius: 1,
-      background: T.text3,
-      opacity: 0.35
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: T.text2,
-      marginBottom: 4
-    }
-  }, "Hourly rate ($/hr)"), /*#__PURE__*/React.createElement("input", {
-    style: _objectSpread(_objectSpread({}, fInp), {}, {
-      padding: "4px 8px",
-      fontSize: 12
-    }),
-    type: "number",
-    step: "0.01",
-    placeholder: "e.g. 41.58",
-    value: hourlyRate || "",
-    onChange: function onChange(ev) {
-      updateHourlyRate(ev.target.value);
-    }
-  })), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      padding: "8px 0",
-      borderTop: "0.5px solid " + T.border
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 11,
-      color: T.text2
-    }
-  }, "Total income"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 700,
-      color: T.text
-    }
-  }, "$", fmtNum(totalIncome))), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "relative",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      padding: "10px 12px",
-      paddingLeft: 14,
-      borderRadius: 8,
-      background: T.bg3,
-      border: "0.5px solid " + T.border,
-      marginTop: 10,
-      overflow: "hidden",
-      boxShadow: weeklyDisposable < 0 ? "0 0 10px rgba(255,107,107,0.2)" : "none"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 3,
-      borderRadius: "3px 0 0 3px",
-      background: weeklyDisposable >= 0 ? T.success : T.danger
-    }
-  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: T.text2
-    }
-  }, "Weekly disposable"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 9,
-      color: T.text3,
-      marginTop: 2
-    }
-  }, _sgCommit > 0 ? "after bills, one-offs & savings ÷ 4.3 wks" : "after bills & one-offs ÷ 4.3 wks")), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 14,
-      fontWeight: 700,
-      color: T.text
-    }
-  }, weeklyDisposable >= 0 ? "$" : "−$", fmtNum(Math.abs(weeklyDisposable))))), /*#__PURE__*/React.createElement("div", {
-    className: "card-rim",
-    style: fCard()
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: fST
-  }, "Upcoming Bills"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 9,
-      color: T.text3
-    }
-  }, "set due day \u2192")), billsRecurring.length === 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 12,
-      color: T.text3
-    }
-  }, "No recurring bills set. Add one via Manage below."), billsRecurring.slice().sort(function (a, b) {
+  }, [allExpenses, recurringTemplates]);
+  // Merged Bills & Expenses list — recurring bills (soonest due first), then
+  // one-off transactions (most recent first).
+  var sortedRows = recurringThisMonth.slice().sort(function (a, b) {
     return (a.dueDay || 99) - (b.dueDay || 99);
-  }).map(function (b) {
-    var dd = daysUntilDue(b.dueDay, month);
-    var glow = dd === null ? "none" : dd < 0 ? "0 0 12px rgba(255,107,107,0.35)" : dd <= 5 ? "0 0 8px rgba(255,209,102,0.28)" : "none";
-    var dueLbl = dd === null ? null : dd === 0 ? "due today" : dd < 0 ? Math.abs(dd) + "d ago" : "in " + dd + "d";
-    var dueCol = dd === null ? T.text3 : dd < 0 ? T.danger : dd <= 5 ? T.warn : T.text3;
-    return /*#__PURE__*/React.createElement("div", {
-      key: b.id,
-      style: {
-        position: "relative",
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "9px 12px",
-        paddingLeft: 14,
-        borderRadius: 8,
-        background: T.bg3,
-        border: "0.5px solid " + T.border,
-        boxShadow: glow,
-        marginBottom: 6,
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "absolute",
-        left: 0,
-        top: 6,
-        bottom: 6,
-        width: 2,
-        borderRadius: 1,
-        background: dd !== null && dd < 0 ? T.danger : T.accent,
-        opacity: dd !== null && dd <= 5 ? 1 : 0.5
-      }
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        minWidth: 0
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: T.text,
-        marginBottom: 4
-      }
-    }, b.name), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 5
-      }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "number",
-      min: 1,
-      max: 31,
-      placeholder: "day",
-      style: _objectSpread(_objectSpread({}, fInp), {}, {
-        width: 40,
-        padding: "2px 5px",
-        fontSize: 10,
-        textAlign: "center"
-      }),
-      value: b.dueDay || "",
-      onChange: function onChange(ev) {
-        updateDueDay(b.id, ev.target.value);
-      }
-    }), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 9,
-        color: T.text3
-      }
-    }, "th"), dueLbl && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 9,
-        fontWeight: 700,
-        color: dueCol,
-        marginLeft: 2
-      }
-    }, dueLbl))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        textAlign: "right",
-        flexShrink: 0
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 13,
-        fontWeight: 700,
-        color: T.text
-      }
-    }, "$", fmtNum(Number(b.amount))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 9,
-        color: T.text3
-      }
-    }, "/mo \xB7 $", fmtNum(Number(b.amount) * 12 / 52), "/wk")));
-  }), billsRecurring.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      padding: "8px 0",
-      borderTop: "0.5px solid " + T.border,
-      marginTop: 4
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 11,
-      color: T.text2
-    }
-  }, "Total bills"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 13,
-      fontWeight: 700,
-      color: T.text
-    }
-  }, "$", fmtNum(billsMonthlyTotal), "/mo"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 10,
-      color: T.text3,
-      marginLeft: 8
-    }
-  }, "$", fmtNum(weeklyBills), "/wk"))))), /*#__PURE__*/React.createElement("div", {
-    className: "card-rim",
-    style: fCard()
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: fST
-  }, "Expenses \u2014 ", fmtM(month)), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 10,
-      color: T.text3,
-      marginTop: 3
-    }
-  }, "recurring auto-apply \xB7 one-off you log manually")), /*#__PURE__*/React.createElement("button", {
-    style: editPill,
-    onClick: function onClick() {
-      setShowRecMgr(function (s) {
-        if (s) setEditRecId(null);
-        return !s;
-      });
-    }
-  }, /*#__PURE__*/React.createElement(UIcon, {
-    name: "gear",
-    size: 11
-  }), showRecMgr ? "Done" : "Manage")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      padding: "10px 12px",
-      borderRadius: 8,
-      background: T.bg3,
-      border: "0.5px solid " + T.border,
-      marginBottom: 14
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
-      marginBottom: 8
-    })
-  }, "Add one-off"), mob ? /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexDirection: "column",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    style: _objectSpread(_objectSpread({}, fInp), {}, {
-      padding: "10px 12px",
-      fontSize: 14
-    }),
-    placeholder: "e.g. KFC Brimbank",
-    value: expForm.name,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          name: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: 8
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    style: _objectSpread(_objectSpread({}, fInp), {}, {
-      padding: "10px 12px",
-      fontSize: 14
-    }),
-    type: "number",
-    step: "0.01",
-    placeholder: "Amount $",
-    value: expForm.amount,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          amount: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("select", {
-    style: _objectSpread(_objectSpread({}, fInp), {}, {
-      padding: "10px 12px",
-      fontSize: 14
-    }),
-    value: expForm.cat,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          cat: ev.target.value
-        });
-      });
-    }
-  }, CATS.map(function (c) {
-    return /*#__PURE__*/React.createElement("option", {
-      key: c
-    }, c);
-  }))), /*#__PURE__*/React.createElement("button", {
-    style: _objectSpread(_objectSpread({}, fBtnP), {}, {
-      padding: "11px",
-      fontSize: 14,
-      borderRadius: 10
-    }),
-    onClick: addExpense
-  }, "+ Add")) : /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 90px 105px 44px",
-      gap: 6,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    style: fInp,
-    placeholder: "e.g. KFC Brimbank",
-    value: expForm.name,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          name: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("input", {
-    style: fInp,
-    type: "number",
-    step: "0.01",
-    placeholder: "Amount",
-    value: expForm.amount,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          amount: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("select", {
-    style: fInp,
-    value: expForm.cat,
-    onChange: function onChange(ev) {
-      setExpForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          cat: ev.target.value
-        });
-      });
-    }
-  }, CATS.map(function (c) {
-    return /*#__PURE__*/React.createElement("option", {
-      key: c
-    }, c);
-  })), /*#__PURE__*/React.createElement("button", {
-    style: fBtnP,
-    onClick: addExpense
-  }, "+"))), skippedThisMonth.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 10,
-      padding: "6px 10px",
-      borderRadius: 8,
-      background: T.bg3,
-      border: "0.5px solid " + T.border
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 9,
-      color: T.text3,
-      marginBottom: 6
-    }
-  }, "SKIPPED THIS MONTH \u2014 tap to restore"), skippedThisMonth.map(function (t) {
-    return /*#__PURE__*/React.createElement("button", {
-      key: t.id,
-      onClick: function onClick() {
-        restoreRecurring(t.id);
-      },
-      style: _objectSpread(_objectSpread({}, editPill), {}, {
-        marginRight: 4,
-        marginBottom: 4,
-        fontSize: 10,
-        textDecoration: "line-through",
-        color: T.text3
-      })
-    }, t.name);
-  })), (recurringThisMonth.length > 0 || showRecMgr) && /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginBottom: 12
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
-      marginBottom: 6
-    })
-  }, "Recurring"), recurringThisMonth.map(function (e) {
-    if (showRecMgr && editRecId === e.id) {
+  }).concat(oneOffThisMonth.slice().sort(function (a, b) {
+    return b.id - a.id;
+  }));
+  function renderExpenseRow(item) {
+    var isRec = !!item.isRecurring;
+    var editing = isRec ? editRecId === item.id : editExpId === item.id;
+    if (editing && isRec) {
       return /*#__PURE__*/React.createElement("div", {
-        key: e.id || e.name,
+        key: item.id,
         style: mob ? {
           display: "flex",
           flexDirection: "column",
@@ -2740,7 +2007,7 @@ function FinanceSection(_ref) {
           border: "0.5px solid " + T.border
         } : {
           display: "grid",
-          gridTemplateColumns: "1fr 90px 100px 50px 36px 36px",
+          gridTemplateColumns: "1fr 90px 100px 50px 36px 36px 50px",
           gap: 5,
           marginBottom: 6,
           alignItems: "center"
@@ -2817,212 +2084,23 @@ function FinanceSection(_ref) {
         onClick: function onClick() {
           setEditRecId(null);
         }
-      }, mob ? "Cancel" : "✕")));
+      }, mob ? "Cancel" : "✕"), /*#__PURE__*/React.createElement("button", {
+        style: mob ? _objectSpread(_objectSpread({}, editPill), {}, {
+          flex: 1,
+          textAlign: "center",
+          color: T.danger
+        }) : _objectSpread(_objectSpread({}, editPill), {}, {
+          color: T.danger
+        }),
+        onClick: function onClick() {
+          deleteTemplate(item.id);
+        }
+      }, "Delete")));
     }
-    return /*#__PURE__*/React.createElement("div", {
-      key: e.id || e.name,
-      style: {
-        position: "relative",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "9px 12px",
-        paddingLeft: 14,
-        borderRadius: 8,
-        background: T.bg3,
-        border: "0.5px solid " + T.border,
-        marginBottom: 6,
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "absolute",
-        left: 0,
-        top: 6,
-        bottom: 6,
-        width: 2,
-        borderRadius: 1,
-        background: T.accent,
-        opacity: 0.6
-      }
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: T.text
-      }
-    }, e.name), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 9,
-        color: CAT_COL[e.cat]
-      }
-    }, e.cat, e.dueDay ? " · due " + e.dueDay + "th" : ""))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 10
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: T.text
-      }
-    }, "\u2212$", fmtNum(Number(e.amount))), showRecMgr && /*#__PURE__*/React.createElement("button", {
-      onClick: function onClick() {
-        var base = recurringTemplates.find(function (t) {
-          return t.id === e.id;
-        }) || e;
-        setEditRecId(e.id);
-        setEditRecForm({
-          name: base.name,
-          amount: base.amount,
-          cat: base.cat,
-          dueDay: base.dueDay || ""
-        });
-      },
-      style: {
-        background: "none",
-        border: "none",
-        color: T.text3,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        padding: 2
-      }
-    }, /*#__PURE__*/React.createElement(UIcon, {
-      name: "pencil",
-      size: 13
-    })), /*#__PURE__*/React.createElement("button", {
-      onClick: function onClick() {
-        skipRecurring(e.id);
-      },
-      style: {
-        background: "none",
-        border: "none",
-        color: T.text3,
-        cursor: "pointer",
-        fontSize: 10
-      }
-    }, "skip"), showRecMgr && /*#__PURE__*/React.createElement("button", {
-      onClick: function onClick() {
-        deleteTemplate(e.id);
-      },
-      style: {
-        background: "none",
-        border: "none",
-        color: T.text3,
-        cursor: "pointer",
-        fontSize: 16,
-        lineHeight: 1
-      }
-    }, "\xD7")));
-  }), recurringThisMonth.length === 0 && showRecMgr && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: T.text3,
-      padding: "4px 0 8px"
-    }
-  }, "No recurring entries yet \u2014 add one below."), showRecMgr && /*#__PURE__*/React.createElement("div", {
-    style: {
-      marginTop: 8,
-      paddingTop: 10,
-      borderTop: "0.5px solid " + T.border
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
-      marginBottom: 8
-    })
-  }, "Add recurring"), /*#__PURE__*/React.createElement("div", {
-    style: mob ? {
-      display: "flex",
-      flexDirection: "column",
-      gap: 6
-    } : {
-      display: "grid",
-      gridTemplateColumns: "1fr 80px 100px 50px 44px",
-      gap: 6,
-      alignItems: "center"
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    style: fInp,
-    placeholder: "Name",
-    value: recForm.name,
-    onChange: function onChange(ev) {
-      setRecForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          name: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("input", {
-    style: fInp,
-    type: "number",
-    step: "0.01",
-    placeholder: "$/mo",
-    value: recForm.amount,
-    onChange: function onChange(ev) {
-      setRecForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          amount: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("select", {
-    style: fInp,
-    value: recForm.cat,
-    onChange: function onChange(ev) {
-      setRecForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          cat: ev.target.value
-        });
-      });
-    }
-  }, CATS.map(function (c) {
-    return /*#__PURE__*/React.createElement("option", {
-      key: c
-    }, c);
-  })), /*#__PURE__*/React.createElement("input", {
-    style: fInp,
-    type: "number",
-    min: 1,
-    max: 31,
-    placeholder: mob ? "due day of month" : "day",
-    title: "Due day of month",
-    value: recForm.dueDay || "",
-    onChange: function onChange(ev) {
-      setRecForm(function (f) {
-        return _objectSpread(_objectSpread({}, f), {}, {
-          dueDay: ev.target.value
-        });
-      });
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    style: mob ? _objectSpread(_objectSpread({}, fBtnP), {}, {
-      padding: "10px",
-      justifyContent: "center"
-    }) : fBtnP,
-    onClick: addRecurring
-  }, mob ? "+ Add recurring" : "+")))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
-      marginBottom: 6
-    })
-  }, "One-off"), oneOffThisMonth.length === 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: T.text3,
-      padding: "6px 0"
-    }
-  }, "Nothing added yet \u2014 use the form above"), oneOffThisMonth.map(function (e) {
-    if (editExpId === e.id) {
-      return mob ? /*#__PURE__*/React.createElement("div", {
-        key: e.id,
-        style: {
+    if (editing) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: item.id,
+        style: mob ? {
           display: "flex",
           flexDirection: "column",
           gap: 8,
@@ -3031,84 +2109,7 @@ function FinanceSection(_ref) {
           borderRadius: 8,
           background: T.bg3,
           border: "0.5px solid " + T.border
-        }
-      }, /*#__PURE__*/React.createElement("input", {
-        style: _objectSpread(_objectSpread({}, fInp), {}, {
-          padding: "10px 12px",
-          fontSize: 14
-        }),
-        value: editExpForm.name,
-        onChange: function onChange(ev) {
-          setEditExpForm(function (f) {
-            return _objectSpread(_objectSpread({}, f), {}, {
-              name: ev.target.value
-            });
-          });
-        }
-      }), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 8
-        }
-      }, /*#__PURE__*/React.createElement("input", {
-        style: _objectSpread(_objectSpread({}, fInp), {}, {
-          padding: "10px 12px",
-          fontSize: 14
-        }),
-        type: "number",
-        step: "0.01",
-        value: editExpForm.amount,
-        onChange: function onChange(ev) {
-          setEditExpForm(function (f) {
-            return _objectSpread(_objectSpread({}, f), {}, {
-              amount: ev.target.value
-            });
-          });
-        }
-      }), /*#__PURE__*/React.createElement("select", {
-        style: _objectSpread(_objectSpread({}, fInp), {}, {
-          padding: "10px 12px",
-          fontSize: 14
-        }),
-        value: editExpForm.cat,
-        onChange: function onChange(ev) {
-          setEditExpForm(function (f) {
-            return _objectSpread(_objectSpread({}, f), {}, {
-              cat: ev.target.value
-            });
-          });
-        }
-      }, CATS.map(function (c) {
-        return /*#__PURE__*/React.createElement("option", {
-          key: c
-        }, c);
-      }))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 8
-        }
-      }, /*#__PURE__*/React.createElement("button", {
-        style: _objectSpread(_objectSpread({}, fBtnP), {}, {
-          padding: "10px",
-          fontSize: 14,
-          borderRadius: 10
-        }),
-        onClick: saveEditExp
-      }, "Save \u2713"), /*#__PURE__*/React.createElement("button", {
-        style: _objectSpread(_objectSpread({}, editPill), {}, {
-          padding: "10px",
-          fontSize: 14,
-          borderRadius: 10,
-          textAlign: "center"
-        }),
-        onClick: function onClick() {
-          setEditExpId(null);
-        }
-      }, "Cancel"))) : /*#__PURE__*/React.createElement("div", {
-        key: e.id,
-        style: {
+        } : {
           display: "grid",
           gridTemplateColumns: "1fr 90px 105px 44px 36px",
           gap: 5,
@@ -3116,7 +2117,10 @@ function FinanceSection(_ref) {
           alignItems: "center"
         }
       }, /*#__PURE__*/React.createElement("input", {
-        style: fInp,
+        style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+          padding: "10px 12px",
+          fontSize: 14
+        }) : fInp,
         value: editExpForm.name,
         onChange: function onChange(ev) {
           setEditExpForm(function (f) {
@@ -3126,7 +2130,10 @@ function FinanceSection(_ref) {
           });
         }
       }), /*#__PURE__*/React.createElement("input", {
-        style: fInp,
+        style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+          padding: "10px 12px",
+          fontSize: 14
+        }) : fInp,
         type: "number",
         step: "0.01",
         value: editExpForm.amount,
@@ -3138,7 +2145,10 @@ function FinanceSection(_ref) {
           });
         }
       }), /*#__PURE__*/React.createElement("select", {
-        style: fInp,
+        style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+          padding: "10px 12px",
+          fontSize: 14
+        }) : fInp,
         value: editExpForm.cat,
         onChange: function onChange(ev) {
           setEditExpForm(function (f) {
@@ -3151,18 +2161,38 @@ function FinanceSection(_ref) {
         return /*#__PURE__*/React.createElement("option", {
           key: c
         }, c);
-      })), /*#__PURE__*/React.createElement("button", {
-        style: fBtnP,
+      })), /*#__PURE__*/React.createElement("div", {
+        style: mob ? {
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 8
+        } : {
+          display: "contents"
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        style: mob ? _objectSpread(_objectSpread({}, fBtnP), {}, {
+          padding: "10px",
+          fontSize: 14,
+          borderRadius: 10
+        }) : fBtnP,
         onClick: saveEditExp
-      }, "\u2713"), /*#__PURE__*/React.createElement("button", {
-        style: editPill,
+      }, mob ? "Save ✓" : "✓"), /*#__PURE__*/React.createElement("button", {
+        style: mob ? _objectSpread(_objectSpread({}, editPill), {}, {
+          padding: "10px",
+          fontSize: 14,
+          borderRadius: 10,
+          textAlign: "center"
+        }) : editPill,
         onClick: function onClick() {
           setEditExpId(null);
         }
-      }, "\u2715"));
+      }, mob ? "Cancel" : "✕")));
     }
+    var dd = isRec ? daysUntilDue(item.dueDay, month) : null;
+    var dueLbl = dd === null ? null : dd === 0 ? "due today" : dd < 0 ? Math.abs(dd) + "d ago" : "in " + dd + "d";
+    var glow = isRec ? dd === null ? "none" : dd < 0 ? "0 0 12px rgba(255,107,107,0.35)" : dd <= 5 ? "0 0 8px rgba(255,209,102,0.28)" : "none" : "none";
     return /*#__PURE__*/React.createElement("div", {
-      key: e.id,
+      key: item.id || item.name,
       style: {
         position: "relative",
         display: "flex",
@@ -3173,6 +2203,7 @@ function FinanceSection(_ref) {
         borderRadius: 8,
         background: T.bg3,
         border: "0.5px solid " + T.border,
+        boxShadow: glow,
         marginBottom: 6,
         overflow: "hidden"
       }
@@ -3184,24 +2215,31 @@ function FinanceSection(_ref) {
         bottom: 6,
         width: 2,
         borderRadius: 1,
-        background: T.warn,
-        opacity: 0.6
+        background: isRec ? dd !== null && dd < 0 ? T.danger : T.accent : T.warn,
+        opacity: isRec ? dd !== null && dd <= 5 ? 1 : 0.6 : 0.6
       }
-    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12,
+        fontWeight: 600,
         color: T.text
       }
-    }, e.name), /*#__PURE__*/React.createElement("div", {
+    }, item.name), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 9,
-        color: CAT_COL[e.cat]
+        color: CAT_COL[item.cat]
       }
-    }, e.cat)), /*#__PURE__*/React.createElement("div", {
+    }, item.cat, isRec && dueLbl ? " · " + dueLbl : isRec && item.dueDay ? " · due " + item.dueDay + "th" : "")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         alignItems: "center",
-        gap: 8
+        gap: 8,
+        flexShrink: 0
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -3209,14 +2247,27 @@ function FinanceSection(_ref) {
         fontWeight: 600,
         color: T.text
       }
-    }, "\u2212$", fmtNum(Number(e.amount))), /*#__PURE__*/React.createElement("button", {
+    }, "\u2212$", fmtNum(Number(item.amount))), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
-        setEditExpId(e.id);
-        setEditExpForm({
-          name: e.name,
-          amount: e.amount,
-          cat: e.cat
-        });
+        if (isRec) {
+          var base = recurringTemplates.find(function (t) {
+            return t.id === item.id;
+          }) || item;
+          setEditRecId(item.id);
+          setEditRecForm({
+            name: base.name,
+            amount: base.amount,
+            cat: base.cat,
+            dueDay: base.dueDay || ""
+          });
+        } else {
+          setEditExpId(item.id);
+          setEditExpForm({
+            name: item.name,
+            amount: item.amount,
+            cat: item.cat
+          });
+        }
       },
       style: {
         background: "none",
@@ -3230,9 +2281,20 @@ function FinanceSection(_ref) {
     }, /*#__PURE__*/React.createElement(UIcon, {
       name: "pencil",
       size: 13
-    })), /*#__PURE__*/React.createElement("button", {
+    })), isRec ? /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
-        removeOneOff(e.id);
+        skipRecurring(item.id);
+      },
+      style: {
+        background: "none",
+        border: "none",
+        color: T.text3,
+        cursor: "pointer",
+        fontSize: 10
+      }
+    }, "skip") : /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        removeOneOff(item.id);
       },
       style: {
         background: "none",
@@ -3243,7 +2305,334 @@ function FinanceSection(_ref) {
         lineHeight: 1
       }
     }, "\xD7")));
-  })), allThisMonth.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      maxWidth: 700
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    style: editPill,
+    onClick: function onClick() {
+      setEditRecId(null);
+      setMonth(shiftMonth(-1));
+    }
+  }, "\u2190 prev"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 15,
+      fontWeight: 700,
+      color: T.text
+    }
+  }, fmtM(month)), /*#__PURE__*/React.createElement("button", {
+    style: editPill,
+    onClick: function onClick() {
+      setEditRecId(null);
+      setMonth(shiftMonth(1));
+    }
+  }, "next \u2192")), function () {
+    var leftThisMonth = net;
+    var overBudget = isCurrentMonth && totalExpenses > 0 && projectedMonthly > totalIncome;
+    var pctSpent = totalIncome > 0 ? Math.min(100, Math.round(totalExpenses / totalIncome * 100)) : 0;
+    var pctMonthElapsed = Math.round(daysElapsed / daysInMonth * 100);
+    var glowRgb = leftThisMonth < 0 ? "255,107,107" : overBudget ? "255,209,102" : "105,240,174";
+    return /*#__PURE__*/React.createElement("div", {
+      className: "card-rim",
+      ref: glassAttach,
+      style: _objectSpread(_objectSpread({}, fCard()), {}, {
+        borderBottom: "1.5px solid rgba(" + glowRgb + ",0.45)",
+        boxShadow: "inset 0 -10px 26px rgba(" + glowRgb + ",0.14)," + cardShadow
+      })
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        fontWeight: 600,
+        color: T.text3,
+        textTransform: "uppercase",
+        letterSpacing: "0.08em",
+        marginBottom: 4
+      }
+    }, "Paid this month"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 16,
+        fontWeight: 600,
+        color: T.text2,
+        marginBottom: 14
+      }
+    }, "$", fmtNum(totalIncome)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        fontWeight: 600,
+        color: T.text3,
+        textTransform: "uppercase",
+        letterSpacing: "0.08em",
+        marginBottom: 4
+      }
+    }, "Left to spend"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: mob ? 32 : 38,
+        fontWeight: 600,
+        letterSpacing: "-0.02em",
+        color: T.text,
+        lineHeight: 1.05,
+        fontVariantNumeric: "tabular-nums",
+        marginBottom: 6
+      }
+    }, leftThisMonth >= 0 ? "$" : "−$", fmtNum(Math.abs(leftThisMonth))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: T.text3,
+        marginBottom: 14
+      }
+    }, "$", fmtNum(totalExpenses), " spent across ", allThisMonth.length, " transaction", allThisMonth.length === 1 ? "" : "s", " this month"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        height: 6,
+        borderRadius: 99,
+        background: "rgba(255,255,255,0.06)",
+        overflow: "hidden"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "bar-reveal",
+      style: {
+        width: pctSpent + "%",
+        height: "100%",
+        borderRadius: 99,
+        background: "linear-gradient(90deg," + T.accent + ",#bf10fe)",
+        transition: "width 0.4s cubic-bezier(0.23,1,0.32,1)"
+      }
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        marginTop: 6
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 9,
+        color: T.text3
+      }
+    }, pctSpent, "% of pay spent"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 9,
+        color: T.text3
+      }
+    }, pctMonthElapsed, "% of month elapsed")), overBudget && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 10,
+        fontSize: 10,
+        color: T.warn,
+        fontWeight: 600
+      }
+    }, "\u25B2 On track to go $", fmtRound(burnDiff), " over by month end"));
+  }(), /*#__PURE__*/React.createElement("div", {
+    className: "card-rim",
+    ref: glassAttach,
+    style: fCard()
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 12
+    }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: fST
+  }, "Bills & Expenses"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 10,
+      color: T.text3,
+      marginTop: 3
+    }
+  }, fmtM(month))), /*#__PURE__*/React.createElement("button", {
+    style: editPill,
+    onClick: function onClick() {
+      setShowAddForm(function (s) {
+        return !s;
+      });
+    }
+  }, showAddForm ? "Cancel" : "+ Add")), showAddForm && /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "10px 12px",
+      borderRadius: 8,
+      background: T.bg3,
+      border: "0.5px solid " + T.border,
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: mob ? {
+      display: "flex",
+      flexDirection: "column",
+      gap: 8
+    } : {
+      display: "grid",
+      gridTemplateColumns: "1fr 90px 105px",
+      gap: 6,
+      alignItems: "center"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+      padding: "10px 12px",
+      fontSize: 14
+    }) : fInp,
+    placeholder: "e.g. KFC Brimbank",
+    value: addForm.name,
+    onChange: function onChange(ev) {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          name: ev.target.value
+        });
+      });
+    }
+  }), /*#__PURE__*/React.createElement("input", {
+    style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+      padding: "10px 12px",
+      fontSize: 14
+    }) : fInp,
+    type: "number",
+    step: "0.01",
+    placeholder: "Amount $",
+    value: addForm.amount,
+    onChange: function onChange(ev) {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          amount: ev.target.value
+        });
+      });
+    }
+  }), /*#__PURE__*/React.createElement("select", {
+    style: mob ? _objectSpread(_objectSpread({}, fInp), {}, {
+      padding: "10px 12px",
+      fontSize: 14
+    }) : fInp,
+    value: addForm.cat,
+    onChange: function onChange(ev) {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          cat: ev.target.value
+        });
+      });
+    }
+  }, CATS.map(function (c) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: c
+    }, c);
+  }))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 14,
+      marginTop: 10,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      fontSize: 12,
+      color: T.text2,
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "addRepeats",
+    checked: !addForm.repeats,
+    onChange: function onChange() {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          repeats: false
+        });
+      });
+    }
+  }), " One-off"), /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      fontSize: 12,
+      color: T.text2,
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "radio",
+    name: "addRepeats",
+    checked: addForm.repeats,
+    onChange: function onChange() {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          repeats: true,
+          cat: f.cat === "Other" ? "Bills" : f.cat
+        });
+      });
+    }
+  }), " Repeats monthly"), addForm.repeats && /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: 1,
+    max: 31,
+    placeholder: "due day",
+    style: _objectSpread(_objectSpread({}, fInp), {}, {
+      width: 90,
+      padding: "6px 8px",
+      fontSize: 12
+    }),
+    value: addForm.dueDay,
+    onChange: function onChange(ev) {
+      setAddForm(function (f) {
+        return _objectSpread(_objectSpread({}, f), {}, {
+          dueDay: ev.target.value
+        });
+      });
+    }
+  })), /*#__PURE__*/React.createElement("button", {
+    style: _objectSpread(_objectSpread({}, fBtnP), {}, {
+      marginTop: 10,
+      width: "100%",
+      justifyContent: "center"
+    }),
+    onClick: submitAdd
+  }, addForm.repeats ? "+ Add recurring bill" : "+ Add expense")), skippedThisMonth.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 10,
+      padding: "6px 10px",
+      borderRadius: 8,
+      background: T.bg3,
+      border: "0.5px solid " + T.border
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 9,
+      color: T.text3,
+      marginBottom: 6
+    }
+  }, "SKIPPED THIS MONTH \u2014 tap to restore"), skippedThisMonth.map(function (t) {
+    return /*#__PURE__*/React.createElement("button", {
+      key: t.id,
+      onClick: function onClick() {
+        restoreRecurring(t.id);
+      },
+      style: _objectSpread(_objectSpread({}, editPill), {}, {
+        marginRight: 4,
+        marginBottom: 4,
+        fontSize: 10,
+        textDecoration: "line-through",
+        color: T.text3
+      })
+    }, t.name);
+  })), allThisMonth.length === 0 && /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 12,
+      color: T.text2
+    }
+  }, "Nothing added yet \u2014 use + Add above"), sortedRows.map(function (item) {
+    return renderExpenseRow(item);
+  }), allThisMonth.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
@@ -3258,7 +2647,7 @@ function FinanceSection(_ref) {
       fontWeight: 700,
       color: T.text
     }
-  }, "Total expenses"), /*#__PURE__*/React.createElement("span", {
+  }, "Total this month"), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 14,
       fontWeight: 700,
@@ -3266,6 +2655,7 @@ function FinanceSection(_ref) {
     }
   }, "\u2212$", fmtNum(totalExpenses)))), /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: fCard()
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3389,8 +2779,8 @@ function FinanceSection(_ref) {
   }, /*#__PURE__*/React.createElement("div", {
     style: _objectSpread(_objectSpread({}, fGlassMini), {}, {
       padding: "14px 16px",
-      borderBottom: "1.5px solid rgba(91,140,255,0.45)",
-      boxShadow: "inset 0 -10px 22px rgba(91,140,255,0.14)," + cardShadowSoft
+      borderBottom: "1.5px solid rgba(255,159,252,0.45)",
+      boxShadow: "inset 0 -10px 22px rgba(255,159,252,0.14)," + cardShadowSoft
     })
   }, /*#__PURE__*/React.createElement("div", {
     style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
@@ -3553,7 +2943,295 @@ function FinanceSection(_ref) {
         deadline: ev.target.value
       });
     }
-  }))))));
+  }))))), /*#__PURE__*/React.createElement("div", {
+    className: "card-rim",
+    ref: glassAttach,
+    style: fCard()
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      cursor: "pointer"
+    },
+    onClick: function onClick() {
+      setShowDetails(function (s) {
+        return !s;
+      });
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: fST
+  }, "Details"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: T.text3
+    }
+  }, showDetails ? "Hide ▲" : "Show ▼")), showDetails && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: fStatLabel
+  }, "Income sources"), /*#__PURE__*/React.createElement("button", {
+    style: editSrc ? _objectSpread(_objectSpread({}, editPill), {}, {
+      color: T.accent,
+      border: "1px solid rgba(255,159,252,0.5)",
+      background: "rgba(255,159,252,0.14)"
+    }) : editPill,
+    onClick: function onClick() {
+      setEditSrc(function (s) {
+        return !s;
+      });
+    }
+  }, /*#__PURE__*/React.createElement(UIcon, {
+    name: "pencil",
+    size: 11
+  }), editSrc ? "Done" : "Edit")), sources.map(function (s) {
+    var val = srcAmounts[s.id] !== undefined ? srcAmounts[s.id] : s.amount || "";
+    return /*#__PURE__*/React.createElement("div", {
+      key: s.id,
+      style: {
+        position: "relative",
+        padding: "9px 12px",
+        paddingLeft: 14,
+        borderRadius: 8,
+        background: T.bg3,
+        border: "0.5px solid " + T.border,
+        marginBottom: 6,
+        overflow: "hidden"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        position: "absolute",
+        left: 0,
+        top: 6,
+        bottom: 6,
+        width: 2,
+        borderRadius: 1,
+        background: T.success,
+        opacity: 0.55
+      }
+    }), editSrc && /*#__PURE__*/React.createElement("input", {
+      style: _objectSpread(_objectSpread({}, fInp), {}, {
+        marginBottom: 5,
+        fontSize: 11
+      }),
+      placeholder: "Source " + s.id,
+      value: s.name,
+      onChange: function onChange(ev) {
+        updateSourceName(s.id, ev.target.value);
+      }
+    }), !editSrc && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: T.text2,
+        marginBottom: 4
+      }
+    }, s.name || "Source " + s.id), /*#__PURE__*/React.createElement("input", {
+      style: _objectSpread(_objectSpread({}, fInp), {}, {
+        padding: "4px 8px",
+        fontSize: 13,
+        fontWeight: 600
+      }),
+      type: "number",
+      step: "0.01",
+      placeholder: "0.00",
+      value: val,
+      onBlur: function onBlur() {
+        trk("finance.income_edit");
+      },
+      onChange: function onChange(ev) {
+        updateSourceIncome(s.id, ev.target.value);
+      }
+    }));
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "relative",
+      padding: "9px 12px",
+      paddingLeft: 14,
+      borderRadius: 8,
+      background: T.bg3,
+      border: "0.5px solid " + T.border,
+      overflow: "hidden"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      position: "absolute",
+      left: 0,
+      top: 6,
+      bottom: 6,
+      width: 2,
+      borderRadius: 1,
+      background: T.text3,
+      opacity: 0.35
+    }
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: T.text2,
+      marginBottom: 4
+    }
+  }, "Hourly rate ($/hr)"), /*#__PURE__*/React.createElement("input", {
+    style: _objectSpread(_objectSpread({}, fInp), {}, {
+      padding: "4px 8px",
+      fontSize: 12
+    }),
+    type: "number",
+    step: "0.01",
+    placeholder: "e.g. 41.58",
+    value: hourlyRate || "",
+    onChange: function onChange(ev) {
+      updateHourlyRate(ev.target.value);
+    }
+  }))), isCurrentMonth && totalExpenses > 0 && function () {
+    var over = burnDiff > 0;
+    var edgeRgb = over ? "255,107,107" : "105,240,174";
+    var edgeSt = {
+      borderBottom: "1.5px solid rgba(" + edgeRgb + ",0.45)",
+      boxShadow: "inset 0 -10px 22px rgba(" + edgeRgb + ",0.13)," + cardShadowSoft
+    };
+    var divV = {
+      width: 1,
+      flexShrink: 0,
+      alignSelf: "stretch",
+      background: "rgba(255,255,255,0.07)"
+    };
+    var seg = {
+      padding: mob ? "10px 12px" : "11px 18px"
+    };
+    var lbl = {
+      fontSize: 9,
+      fontWeight: 600,
+      color: T.text3,
+      textTransform: "uppercase",
+      letterSpacing: "0.08em",
+      marginBottom: 4
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      style: _objectSpread(_objectSpread({
+        display: "flex"
+      }, fGlassMini), {}, {
+        overflow: "hidden",
+        marginBottom: 16
+      }, edgeSt)
+    }, /*#__PURE__*/React.createElement("div", {
+      style: _objectSpread(_objectSpread({}, seg), {}, {
+        flex: 1
+      })
+    }, /*#__PURE__*/React.createElement("div", {
+      style: lbl
+    }, "Daily avg"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: mob ? 13 : 15,
+        fontWeight: 500,
+        color: T.text,
+        letterSpacing: "-0.01em"
+      }
+    }, "$", fmtRound(dailyRate), "/day")), /*#__PURE__*/React.createElement("div", {
+      style: divV
+    }), /*#__PURE__*/React.createElement("div", {
+      style: _objectSpread(_objectSpread({}, seg), {}, {
+        flex: 2
+      })
+    }, /*#__PURE__*/React.createElement("div", {
+      style: lbl
+    }, "Projected spend"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: mob ? 13 : 15,
+        fontWeight: 500,
+        color: T.text,
+        letterSpacing: "-0.01em"
+      }
+    }, "$", fmtRound(projectedMonthly), " ", /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 10,
+        fontWeight: 400,
+        color: T.text3
+      }
+    }, "of $", fmtRound(totalIncome)))), /*#__PURE__*/React.createElement("div", {
+      style: divV
+    }), /*#__PURE__*/React.createElement("div", {
+      style: _objectSpread(_objectSpread({}, seg), {}, {
+        flexShrink: 0
+      })
+    }, /*#__PURE__*/React.createElement("div", {
+      style: lbl
+    }, "Month end"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: mob ? 13 : 15,
+        fontWeight: 500,
+        color: over ? T.danger : T.success,
+        letterSpacing: "-0.01em"
+      }
+    }, over ? "▲ $" + fmtRound(burnDiff) + " over" : "✓ $" + fmtRound(Math.abs(burnDiff)) + " to spare")));
+  }(), /*#__PURE__*/React.createElement("div", {
+    style: {
+      paddingTop: 12,
+      borderTop: "0.5px solid " + T.border
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: _objectSpread(_objectSpread({}, fStatLabel), {}, {
+      marginBottom: 8
+    })
+  }, "Breakdown"), [{
+    label: "Income",
+    val: totalIncome
+  }, {
+    label: "Bills",
+    val: -billsMonthlyTotal
+  }, {
+    label: "One-off spending",
+    val: -oneOffTotal
+  }].concat(_sgCommit > 0 ? [{
+    label: "Savings commitment",
+    val: -_sgCommit
+  }] : []).map(function (row) {
+    return /*#__PURE__*/React.createElement("div", {
+      key: row.label,
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "5px 0",
+        fontSize: 12,
+        color: T.text2
+      }
+    }, /*#__PURE__*/React.createElement("span", null, row.label), /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontWeight: 600,
+        color: row.val < 0 ? T.text2 : T.text
+      }
+    }, row.val < 0 ? "−" : "", "$", fmtNum(Math.abs(row.val))));
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "8px 0 0",
+      marginTop: 4,
+      borderTop: "0.5px solid " + T.border,
+      fontSize: 12,
+      fontWeight: 700,
+      color: T.text
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "Disposable left"), /*#__PURE__*/React.createElement("span", null, disposableLeft >= 0 ? "$" : "−$", fmtNum(Math.abs(disposableLeft)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "6px 0 0",
+      fontSize: 11,
+      color: T.text3
+    }
+  }, /*#__PURE__*/React.createElement("span", null, "Weekly disposable"), /*#__PURE__*/React.createElement("span", null, weeklyDisposable >= 0 ? "$" : "−$", fmtNum(Math.abs(weeklyDisposable)), "/wk"))))));
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -3750,6 +3428,7 @@ function ShoppingSection(_ref2) {
     onClick: clearBought
   }, "Clear bought")), /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: PCARD
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -3852,6 +3531,7 @@ function ShoppingHomeCard(_ref3) {
   }
   return /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: _objectSpread(_objectSpread({}, cardStyle || PCARD), {}, {
       breakInside: "avoid"
     })
@@ -4256,6 +3936,20 @@ function App() {
       });
       raf = anyActive ? requestAnimationFrame(tick) : null;
     }
+    // BorderGlow-style directional edge glow, layered onto .card-rim via injected spans
+    // (see dashboard.css "BorderGlow interaction retrofit" — .card-rim's own ::before/::after
+    // are already used by the spotlight/rim-light above, so this uses two real child spans instead).
+    function ensureBorderGlowLayers(el) {
+      if (el.querySelector(':scope>.bg-ring')) return;
+      var ring = document.createElement('span');
+      ring.className = 'bg-ring';
+      ring.setAttribute('aria-hidden', 'true');
+      var bloom = document.createElement('span');
+      bloom.className = 'bg-bloom';
+      bloom.setAttribute('aria-hidden', 'true');
+      el.appendChild(ring);
+      el.appendChild(bloom);
+    }
     function onMove(e) {
       var el = e.target.closest('.card-rim,.glow-item');
       if (!el) return;
@@ -4265,6 +3959,26 @@ function App() {
         ty: (e.clientY - r.top) / r.height * 100
       });
       if (!raf) raf = requestAnimationFrame(tick);
+      if (el.classList.contains('card-rim')) {
+        ensureBorderGlowLayers(el);
+        var cx = r.width / 2,
+          cy = r.height / 2;
+        var px = e.clientX - r.left,
+          py = e.clientY - r.top;
+        var dx = px - cx,
+          dy = py - cy;
+        var kx = dx !== 0 ? cx / Math.abs(dx) : Infinity;
+        var ky = dy !== 0 ? cy / Math.abs(dy) : Infinity;
+        var edge = Math.min(Math.max(1 / Math.min(kx, ky), 0), 1);
+        var angle = 0;
+        if (dx !== 0 || dy !== 0) {
+          var deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+          if (deg < 0) deg += 360;
+          angle = deg;
+        }
+        el.style.setProperty('--bg-edge', (edge * 100).toFixed(2));
+        el.style.setProperty('--bg-angle', angle.toFixed(2) + 'deg');
+      }
     }
     document.addEventListener('mousemove', onMove);
     return function () {
@@ -4338,6 +4052,20 @@ function App() {
 
   // Listen for auth state — sets DASH_DOC to users/{uid} once signed in
   useEffect(function () {
+    // LOCAL DEV ONLY — hostname-gated bypass so Jayden can preview without a Google account.
+    // Skips sign-in on localhost/127.0.0.1, injects a fake "Maya" user, keeps DASH_DOC=null so
+    // Firestore is never touched (data lives only in this browser's localStorage). Cannot activate
+    // on the live GitHub Pages site (hostname check). Not committed — local working tree only.
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+      window.DASH_DOC = null;
+      setAuthUser({
+        uid: "local-dev",
+        displayName: "Maya",
+        photoURL: null
+      });
+      setAuthLoading(false);
+      return;
+    }
     // Persist the session locally (helps iOS Safari stay signed in) and complete any
     // redirect-based sign-in started on mobile (where popups are unreliable / blocked).
     // setPersistence returns a promise — chain (don't try/catch) so a rejected persistence write
@@ -4595,9 +4323,9 @@ function App() {
     };
     if (type === "SUBMISSION") return {
       label: "SUBMISSION",
-      bg: "rgba(91,140,255,0.12)",
-      color: "#8eb4ff",
-      border: "rgba(91,140,255,0.28)"
+      bg: "rgba(255,159,252,0.12)",
+      color: "#ffb0f5",
+      border: "rgba(255,159,252,0.28)"
     };
     return {
       label: "ASSESSMENT",
@@ -5155,13 +4883,13 @@ function App() {
             padding: "8px 6px",
             borderRadius: 12,
             border: isActive ? "1px solid " + T.accent : "0.5px solid rgba(255,255,255,0.08)",
-            background: isActive ? T.accentBg : isTdy ? "rgba(91,140,255,0.06)" : "rgba(255,255,255,0.02)",
+            background: isActive ? T.accentBg : isTdy ? "rgba(255,159,252,0.06)" : "rgba(255,255,255,0.02)",
             cursor: "pointer",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             gap: 3,
-            boxShadow: isActive ? "0 0 12px rgba(91,140,255,0.2)" : "none",
+            boxShadow: isActive ? "0 0 12px rgba(255,159,252,0.2)" : "none",
             transition: "background 0.12s,border 0.12s,box-shadow 0.12s"
           }
         }, /*#__PURE__*/React.createElement("span", {
@@ -5179,18 +4907,18 @@ function App() {
             width: 26,
             height: 26,
             borderRadius: "50%",
-            background: isTdy && !isActive ? "rgba(91,140,255,0.15)" : "transparent",
+            background: isTdy && !isActive ? "rgba(255,159,252,0.15)" : "transparent",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: isTdy ? "0 0 8px rgba(91,140,255,0.25)" : "none"
+            boxShadow: isTdy ? "0 0 8px rgba(255,159,252,0.25)" : "none"
           }
         }, d.getDate()), hasEv && /*#__PURE__*/React.createElement("div", {
           style: {
             width: 4,
             height: 4,
             borderRadius: "50%",
-            background: isActive ? T.accent : "rgba(91,140,255,0.45)"
+            background: isActive ? T.accent : "rgba(255,159,252,0.45)"
           }
         }));
       })), dayEvs.length === 0 ? /*#__PURE__*/React.createElement("div", {
@@ -5343,7 +5071,7 @@ function App() {
           flexDirection: "column",
           cursor: isSchedTarget ? "crosshair" : "pointer",
           borderRadius: 6,
-          background: isTdy ? "rgba(91,140,255,0.05)" : isSchedTarget ? "rgba(91,140,255,0.04)" : "transparent",
+          background: isTdy ? "rgba(255,159,252,0.05)" : isSchedTarget ? "rgba(255,159,252,0.04)" : "transparent",
           outline: isSchedTarget ? "1.5px dashed " + T.accent : "none",
           transition: "background 0.1s"
         },
@@ -5377,12 +5105,12 @@ function App() {
           width: 18,
           height: 18,
           borderRadius: "50%",
-          background: isTdy ? "#5b8cff" : "transparent",
+          background: isTdy ? "#FF9FFC" : "transparent",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           margin: "2px auto",
-          boxShadow: isTdy ? "0 0 8px rgba(91,140,255,0.55)" : "none"
+          boxShadow: isTdy ? "0 0 8px rgba(255,159,252,0.55)" : "none"
         }
       }, d.getDate()), allDayEvs.map(function (ev) {
         return /*#__PURE__*/React.createElement("div", {
@@ -5483,8 +5211,8 @@ function App() {
             right: 1,
             height: Math.max((em - sm) * PPM, 10),
             borderRadius: 3,
-            background: isDone ? "rgba(105,240,174,0.14)" : "rgba(91,140,255,0.18)",
-            border: isDone ? "1px solid rgba(105,240,174,0.55)" : "1px dashed rgba(91,140,255,0.65)",
+            background: isDone ? "rgba(105,240,174,0.14)" : "rgba(255,159,252,0.18)",
+            border: isDone ? "1px solid rgba(105,240,174,0.55)" : "1px dashed rgba(255,159,252,0.65)",
             padding: "1px 3px",
             overflow: "hidden",
             boxSizing: "border-box",
@@ -5564,9 +5292,9 @@ function App() {
     fontWeight: 700,
     padding: "2px 9px",
     borderRadius: 999,
-    background: "rgba(91,140,255,0.16)",
-    color: T.accentSoft || "#8fb0ff",
-    border: "1px solid rgba(120,150,255,0.4)"
+    background: "rgba(255,159,252,0.16)",
+    color: T.accentSoft || "#ffb0f5",
+    border: "1px solid rgba(255,150,245,0.4)"
   };
   var glassMini = {
     background: cardBg,
@@ -5621,7 +5349,7 @@ function App() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "radial-gradient(ellipse 70% 55% at 82% 8%,rgba(40,90,210,0.30) 0%,transparent 60%),radial-gradient(ellipse 65% 60% at 12% 92%,rgba(20,40,120,0.34) 0%,transparent 62%),#0a0a0a",
+        background: "radial-gradient(ellipse 70% 55% at 82% 8%,rgba(210,40,190,0.30) 0%,transparent 60%),radial-gradient(ellipse 65% 60% at 12% 92%,rgba(110,15,120,0.34) 0%,transparent 62%),#0a0a0a",
         fontFamily: "'Geist',system-ui,sans-serif"
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -5732,7 +5460,22 @@ function App() {
       paddingLeft: mob ? 0 : navCollapsed ? 80 : 230,
       transition: "padding-left 0.22s cubic-bezier(0.23,1,0.32,1)"
     }
-  }, toast && /*#__PURE__*/React.createElement("div", {
+  }, window.LightPillar && /*#__PURE__*/React.createElement("div", {
+    className: "light-pillar-bg"
+  }, /*#__PURE__*/React.createElement(LightPillar, {
+    topColor: "#5227FF",
+    bottomColor: "#FF9FFC",
+    intensity: 1.0,
+    rotationSpeed: 0.3,
+    glowAmount: 0.002,
+    pillarWidth: 3.7,
+    pillarHeight: 0.4,
+    noiseIntensity: 0.5,
+    pillarRotation: 25,
+    interactive: false,
+    mixBlendMode: "screen",
+    quality: "high"
+  })), toast && /*#__PURE__*/React.createElement("div", {
     className: "toast-popup",
     style: {
       position: "fixed",
@@ -5919,7 +5662,7 @@ function App() {
       borderRadius: "50%",
       flexShrink: 0,
       overflow: "hidden",
-      background: "linear-gradient(135deg,#5b8cff,#3a5fcc)",
+      background: "linear-gradient(135deg,#FF9FFC,#b23aa8)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -6014,7 +5757,7 @@ function App() {
         borderRadius: 12,
         border: "none",
         cursor: "pointer",
-        background: active ? "rgba(91,140,255,0.14)" : "transparent",
+        background: active ? "rgba(255,159,252,0.14)" : "transparent",
         color: active ? T.text : T.text2,
         fontSize: 13,
         fontWeight: active ? 600 : 500,
@@ -6209,7 +5952,7 @@ function App() {
       zIndex: 200,
       padding: "10px 16px",
       borderRadius: 99,
-      border: "1px solid rgba(91,140,255,0.5)",
+      border: "1px solid rgba(255,159,252,0.5)",
       background: "rgba(14,16,40,0.95)",
       backdropFilter: "blur(12px)",
       WebkitBackdropFilter: "blur(12px)",
@@ -6238,7 +5981,7 @@ function App() {
       background: "rgba(5,7,26,0.85)",
       backdropFilter: "blur(20px)",
       WebkitBackdropFilter: "blur(20px)",
-      borderBottom: "0.5px solid rgba(91,140,255,0.2)",
+      borderBottom: "0.5px solid rgba(255,159,252,0.2)",
       position: "sticky",
       top: 0,
       zIndex: 50,
@@ -6249,7 +5992,7 @@ function App() {
       fontSize: 13,
       fontWeight: 700,
       color: T.accent,
-      textShadow: "0 0 12px rgba(91,140,255,0.6)"
+      textShadow: "0 0 12px rgba(255,159,252,0.6)"
     }
   }, page), !rawMob && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
@@ -6310,6 +6053,7 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: card({
       columnSpan: "all",
       breakInside: "avoid",
@@ -6387,7 +6131,7 @@ function App() {
     style: _objectSpread(_objectSpread({}, btn), {}, {
       padding: "4px 10px",
       color: wkOff === 0 ? T.accent : T.text2,
-      border: wkOff === 0 ? "0.5px solid rgba(91,140,255,0.4)" : "0.5px solid rgba(255,255,255,0.12)"
+      border: wkOff === 0 ? "0.5px solid rgba(255,159,252,0.4)" : "0.5px solid rgba(255,255,255,0.12)"
     }),
     onClick: function onClick() {
       setWkOff(0);
@@ -6452,8 +6196,220 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement(WeatherWidget, {
     mob: mob
-  })), /*#__PURE__*/React.createElement("div", {
+  })), function () {
+    var finMonth = todayStr().slice(0, 7);
+    var fin = data.finance || {};
+    var finSources = fin.sources || [{
+      id: 1,
+      name: "Casual role",
+      amount: 0
+    }];
+    var finSrcAmounts = (fin.monthlyIncome || {})[finMonth] || {};
+    var finIncome = finSources.reduce(function (a, s) {
+      var amt = finSrcAmounts[s.id] !== undefined ? Number(finSrcAmounts[s.id]) : Number(s.amount) || 0;
+      return a + amt;
+    }, 0);
+    var finMonthOverrides = (fin.monthlyRecurringOverrides || {})[finMonth] || {};
+    var finRecurring = (fin.recurringTemplates || []).filter(function (t) {
+      return !(finMonthOverrides[t.id] && finMonthOverrides[t.id].excluded);
+    }).map(function (t) {
+      var ov = finMonthOverrides[t.id];
+      return _objectSpread(_objectSpread({}, t), {}, {
+        amount: ov && ov.amount !== undefined ? ov.amount : t.amount,
+        isRecurring: true
+      });
+    });
+    var finOneOff = (fin.expenses || []).filter(function (e) {
+      return e.month === finMonth;
+    });
+    var finAll = finRecurring.concat(finOneOff);
+    var finExpenses = finAll.reduce(function (a, e) {
+      return a + Number(e.amount);
+    }, 0);
+    var finTop = finAll.slice().sort(function (a, b) {
+      return Number(b.amount) - Number(a.amount);
+    }).slice(0, 3);
+    var finBills = finRecurring.slice().sort(function (a, b) {
+      return (a.dueDay || 99) - (b.dueDay || 99);
+    }).slice(0, 3);
+    var finBillsTotal = finRecurring.reduce(function (a, e) {
+      return a + Number(e.amount);
+    }, 0);
+    var finCatCol = {
+      Bills: T.accent,
+      Food: T.success,
+      Fun: "#b3acff",
+      Other: T.warn
+    };
+    var finPct = finIncome > 0 ? Math.min(100, Math.round(finExpenses / finIncome * 100)) : 0;
+    return /*#__PURE__*/React.createElement("div", {
+      className: "card-rim",
+      ref: glassAttach,
+      style: card({
+        breakInside: "avoid"
+      })
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        marginBottom: 10
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: sT
+    }, "Finance"), /*#__PURE__*/React.createElement("button", {
+      style: editPill,
+      onClick: function onClick() {
+        setPage("Finance");
+      }
+    }, "View \u2192")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "baseline",
+        marginBottom: 6
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        color: T.text3
+      }
+    }, "Spent this month"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: T.text2
+      }
+    }, "$", finExpenses.toLocaleString("en-AU"), " ", /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: T.text3
+      }
+    }, "/ $", finIncome.toLocaleString("en-AU")))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        height: 6,
+        borderRadius: 99,
+        background: T.bg3,
+        overflow: "hidden",
+        marginBottom: 14
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: finPct + "%",
+        height: "100%",
+        borderRadius: 99,
+        background: "linear-gradient(90deg," + T.accent + ",#bf10fe)"
+      }
+    })), finTop.length === 0 && finBills.length === 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: T.text2
+      }
+    }, "Nothing logged yet \u2014 add it on the Finance tab"), finTop.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 9,
+        color: T.text3,
+        fontWeight: 700,
+        marginBottom: 6,
+        textTransform: "uppercase",
+        letterSpacing: 0.5
+      }
+    }, "Top expenses"), finTop.map(function (e) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: e.id || e.name,
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "5px 0"
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          background: finCatCol[e.cat] || T.text3,
+          flexShrink: 0
+        }
+      }), /*#__PURE__*/React.createElement("div", {
+        style: {
+          flex: 1,
+          fontSize: 11,
+          color: T.text,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap"
+        }
+      }, e.name), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: T.text2,
+          fontWeight: 600
+        }
+      }, "$", Number(e.amount).toLocaleString("en-AU")));
+    })), finBills.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 9,
+        color: T.text3,
+        fontWeight: 700,
+        margin: "12px 0 6px",
+        textTransform: "uppercase",
+        letterSpacing: 0.5
+      }
+    }, "Upcoming bills"), finBills.map(function (b) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: b.id,
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "5px 0"
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          background: T.accent,
+          flexShrink: 0
+        }
+      }), /*#__PURE__*/React.createElement("div", {
+        style: {
+          flex: 1,
+          fontSize: 11,
+          color: T.text,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap"
+        }
+      }, b.name), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: T.text2,
+          fontWeight: 600
+        }
+      }, "$", Number(b.amount).toLocaleString("en-AU")));
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        marginTop: 10,
+        paddingTop: 10,
+        borderTop: "0.5px solid " + T.border
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        color: T.text3
+      }
+    }, "Total bills"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: T.text,
+        fontWeight: 700
+      }
+    }, "$", finBillsTotal.toLocaleString("en-AU"), "/mo"))));
+  }(), /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: card({
       breakInside: "avoid"
     })
@@ -6518,6 +6474,7 @@ function App() {
     }, dayLabel));
   })), /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: card({
       breakInside: "avoid"
     })
@@ -6555,7 +6512,7 @@ function App() {
       padding: "3px 8px",
       borderRadius: 6,
       background: T.accentBg,
-      border: "0.5px solid rgba(91,140,255,0.3)",
+      border: "0.5px solid rgba(255,159,252,0.3)",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -6598,8 +6555,8 @@ function App() {
         alignItems: "flex-start",
         padding: "10px 12px",
         borderRadius: 12,
-        background: isActive ? "rgba(91,140,255,0.12)" : "rgba(225,234,255,0.04)",
-        border: "1px solid " + (isActive ? "rgba(91,140,255,0.5)" : "rgba(255,255,255,0.07)"),
+        background: isActive ? "rgba(255,159,252,0.12)" : "rgba(225,234,255,0.04)",
+        border: "1px solid " + (isActive ? "rgba(255,159,252,0.5)" : "rgba(255,255,255,0.07)"),
         boxShadow: "inset 10px 0 9px -8px " + TUC[urg],
         cursor: "default",
         transition: "background 0.15s"
@@ -6680,8 +6637,8 @@ function App() {
         alignItems: "flex-start",
         padding: "10px 12px",
         borderRadius: 12,
-        background: isActive ? "rgba(91,140,255,0.12)" : "rgba(225,234,255,0.04)",
-        border: "1px solid " + (isActive ? "rgba(91,140,255,0.5)" : "rgba(255,255,255,0.07)"),
+        background: isActive ? "rgba(255,159,252,0.12)" : "rgba(225,234,255,0.04)",
+        border: "1px solid " + (isActive ? "rgba(255,159,252,0.5)" : "rgba(255,255,255,0.07)"),
         boxShadow: "inset 10px 0 9px -8px " + TUC[urg],
         cursor: "default",
         transition: "background 0.15s"
@@ -6822,6 +6779,7 @@ function App() {
     });
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       className: "card-rim",
+      ref: glassAttach,
       style: card()
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -6852,7 +6810,7 @@ function App() {
       }
     }, "+ Add"), /*#__PURE__*/React.createElement("button", {
       style: _objectSpread(_objectSpread({}, editPill), {}, {
-        borderColor: "rgba(91,140,255,0.4)"
+        borderColor: "rgba(255,159,252,0.4)"
       }),
       onClick: function onClick() {
         setShowSyllabusImport(true);
@@ -6872,7 +6830,7 @@ function App() {
       style: {
         height: "100%",
         borderRadius: 1,
-        background: doneA === totalA ? "#69f0ae" : "#5b8cff",
+        background: doneA === totalA ? "#69f0ae" : "#FF9FFC",
         width: Math.round(doneA / totalA * 100) + "%",
         transition: "width 0.4s cubic-bezier(0.23,1,0.32,1)"
       }
@@ -6889,7 +6847,7 @@ function App() {
       }
     }, "No assessments this semester"), /*#__PURE__*/React.createElement("button", {
       style: _objectSpread(_objectSpread({}, editPill), {}, {
-        borderColor: "rgba(91,140,255,0.4)",
+        borderColor: "rgba(255,159,252,0.4)",
         padding: "6px 16px"
       }),
       onClick: function onClick() {
@@ -6920,9 +6878,9 @@ function App() {
         var isUrg = !a.done && days >= 0 && days <= 3;
         var isPast = !a.done && days < 0;
         var dayLabel = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days <= 13 ? WX_DAYS[new Date(a.date + "T00:00").getDay()] + " · " + days + "d" : fmtDate(a.date);
-        var dotCol = a.done ? "#69f0ae" : isPast ? "#ff6b6b" : isUrg ? "#ffd166" : "#5b8cff";
-        var dotGlow = a.done ? "0 0 6px #69f0ae" : isPast ? "0 0 6px #ff6b6b" : isUrg ? "0 0 5px #ffd166" : "0 0 6px #5b8cff";
-        var barCol = isPast ? T.danger : a.done ? "#69f0ae" : "#5b8cff";
+        var dotCol = a.done ? "#69f0ae" : isPast ? "#ff6b6b" : isUrg ? "#ffd166" : "#FF9FFC";
+        var dotGlow = a.done ? "0 0 6px #69f0ae" : isPast ? "0 0 6px #ff6b6b" : isUrg ? "0 0 5px #ffd166" : "0 0 6px #FF9FFC";
+        var barCol = isPast ? T.danger : a.done ? "#69f0ae" : "#FF9FFC";
         return /*#__PURE__*/React.createElement("div", {
           key: a.id,
           style: {
@@ -7045,6 +7003,7 @@ function App() {
       });
     }()), /*#__PURE__*/React.createElement("div", {
       className: "card-rim",
+      ref: glassAttach,
       style: card()
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -7143,6 +7102,7 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: card()
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7353,6 +7313,7 @@ function App() {
     }));
   })), (data.personal.archived || []).length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "card-rim",
+    ref: glassAttach,
     style: card()
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7452,7 +7413,7 @@ function App() {
       padding: mob ? "24px 20px 32px" : "22px",
       width: mob ? "100%" : "340px",
       maxWidth: "100%",
-      border: "0.5px solid rgba(91,140,255,0.25)",
+      border: "0.5px solid rgba(255,159,252,0.25)",
       boxShadow: "0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1)"
     },
     onClick: function onClick(ev) {
@@ -7664,7 +7625,7 @@ function App() {
       padding: mob ? "24px 20px 32px" : "22px",
       width: mob ? "100%" : "320px",
       maxWidth: "100%",
-      border: "0.5px solid rgba(91,140,255,0.25)",
+      border: "0.5px solid rgba(255,159,252,0.25)",
       boxShadow: "0 8px 32px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08)"
     },
     onClick: function onClick(e) {
@@ -7841,7 +7802,7 @@ function App() {
       padding: mob ? "24px 20px 32px" : "22px",
       width: mob ? "100%" : "380px",
       maxWidth: "100%",
-      border: "0.5px solid rgba(91,140,255,0.25)",
+      border: "0.5px solid rgba(255,159,252,0.25)",
       boxShadow: "0 8px 32px rgba(0,0,0,0.6)"
     },
     onClick: function onClick(e) {
@@ -7893,8 +7854,8 @@ function App() {
       marginBottom: 12,
       padding: "5px 8px",
       borderRadius: 6,
-      background: "rgba(91,140,255,0.06)",
-      border: "0.5px solid rgba(91,140,255,0.15)"
+      background: "rgba(255,159,252,0.06)",
+      border: "0.5px solid rgba(255,159,252,0.15)"
     }
   }, "Duplicate events (same title, date, time) are merged automatically."), gcalCalendars.length === 0 ? /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7954,8 +7915,8 @@ function App() {
         style: {
           fontSize: 9,
           color: isSolo ? T.accent : T.text3,
-          background: isSolo ? "rgba(91,140,255,0.1)" : "none",
-          border: isSolo ? "0.5px solid rgba(91,140,255,0.3)" : "none",
+          background: isSolo ? "rgba(255,159,252,0.1)" : "none",
+          border: isSolo ? "0.5px solid rgba(255,159,252,0.3)" : "none",
           cursor: "pointer",
           padding: "2px 7px",
           borderRadius: 5,
@@ -8164,7 +8125,7 @@ function App() {
       padding: mob ? "24px 20px 32px" : "22px",
       width: mob ? "100%" : "360px",
       maxWidth: "100%",
-      border: "0.5px solid rgba(91,140,255,0.25)",
+      border: "0.5px solid rgba(255,159,252,0.25)",
       boxShadow: "0 8px 32px rgba(0,0,0,0.6)"
     },
     onClick: function onClick(e) {
@@ -8322,7 +8283,7 @@ function App() {
       maxWidth: "100%",
       maxHeight: mob ? "90vh" : "85vh",
       overflowY: "auto",
-      border: "0.5px solid rgba(91,140,255,0.25)",
+      border: "0.5px solid rgba(255,159,252,0.25)",
       boxShadow: "0 8px 32px rgba(0,0,0,0.6)"
     },
     onClick: function onClick(e) {
@@ -8584,7 +8545,7 @@ function App() {
       background: "rgba(5,7,26,0.97)",
       backdropFilter: "blur(20px)",
       WebkitBackdropFilter: "blur(20px)",
-      borderTop: "0.5px solid rgba(91,140,255,0.18)",
+      borderTop: "0.5px solid rgba(255,159,252,0.18)",
       justifyContent: "space-around",
       alignItems: "stretch",
       boxShadow: "0 -4px 24px rgba(0,0,0,0.5)"
