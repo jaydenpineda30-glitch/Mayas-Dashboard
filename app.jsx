@@ -12,9 +12,20 @@ const LightPillar = window.LightPillar;
 // glassAttach previously wired up glass-surface.js's SVG feDisplacementMap backdrop-filter
 // on every .card-rim div. Measured: that filter alone halved frame rate (60fps -> 30fps),
 // since SVG-referenced backdrop-filter isn't GPU-accelerated in WebKit and was recomputed
-// every frame against the animated LightPillar background behind it. Disabled here so cards
-// fall back to their existing plain blur(24px) backdrop-filter, which is cheap.
-function glassAttach(el){}
+// every frame against the animated LightPillar background behind it.
+// Replaced with a cheap CSS-only "liquid glass" approximation (see dashboard.css
+// ".card-sheen"): a static gradient-mesh border ring, no filter/backdrop-filter
+// involved. This appends the .card-sheen child span once per card (plain DOM
+// write, not per-frame work) — cards keep their existing plain blur(24px)
+// backdrop-filter.
+function glassAttach(el){
+  if(!el||el.__sheenAttached)return;
+  el.__sheenAttached=true;
+  var sheen=document.createElement('span');
+  sheen.className='card-sheen';
+  sheen.setAttribute('aria-hidden','true');
+  el.appendChild(sheen);
+}
 // Use the enhanced ErrorBoundary from error-boundary.js if it loaded, otherwise inline fallback
 const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
   constructor(props) { super(props); this.state = { err: null }; }

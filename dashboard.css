@@ -256,11 +256,27 @@ button:active:not([disabled]){transform:scale(0.97);}
 }
 .dashboard-reveal{animation:dashboard-reveal 600ms var(--ease-out) both;}
 
-/* ── GlassSurface retrofit on .card-rim: DISABLED (see app.jsx glassAttach).
-   The SVG feDisplacementMap backdrop-filter it applied here measured 60fps -> 30fps
-   on the live site (unaccelerated in WebKit, recomputed every frame against the
-   animated LightPillar background). Cards now use their existing plain
-   blur(24px) backdrop-filter from card()/fCard()/PCARD in app.jsx instead. ── */
+/* ── "Liquid glass" sheen retrofit on .card-rim — cheap CSS stand-in for the SVG
+   refraction filter removed above (see app.jsx glassAttach). Nothing here touches
+   filter/backdrop-filter, so none of it can repeat the 60fps -> 30fps regression:
+     - fine grain texture, blended into the card's existing solid background
+     - a static gradient-mesh border ring (mask-composite exclude, no real border)
+   .card-sheen is injected once per card by glassAttach (plain DOM append, not
+   per-frame work). Not hover-gated — this is the only per-card decoration that
+   actually shows on touch devices, so it needs to run unconditionally. ── */
+.card-rim{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E") !important;
+  background-blend-mode:overlay;
+}
+.card-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:1;}
+.card-sheen::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;box-sizing:border-box;
+  background:linear-gradient(135deg,rgba(255,159,252,0.55),rgba(192,132,252,0.30) 40%,rgba(255,159,252,0) 70%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
 
 /* ── Reduced transparency: solid fallbacks for glass surfaces ── */
 @media (prefers-reduced-transparency: reduce) {
