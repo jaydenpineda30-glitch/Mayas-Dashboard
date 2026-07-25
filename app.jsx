@@ -7,12 +7,10 @@
 const { useState, useEffect, useRef } = React;
 // Usage tracking helper — safe wrapper around window.UsageTracker.track. No-op if module not loaded.
 function trk(name){try{if(window.UsageTracker)window.UsageTracker.track(name);}catch(_){}}
-// LightPillar background effect from light-pillar.js (loads three.js from CDN on demand)
-const LightPillar = window.LightPillar;
 // glassAttach previously wired up glass-surface.js's SVG feDisplacementMap backdrop-filter
 // on every .card-rim div. Measured: that filter alone halved frame rate (60fps -> 30fps),
 // since SVG-referenced backdrop-filter isn't GPU-accelerated in WebKit and was recomputed
-// every frame against the animated LightPillar background behind it.
+// every frame against the (now-removed) animated LightPillar WebGL background.
 // Replaced with a cheap CSS-only "liquid glass" approximation (see dashboard.css
 // ".card-sheen"): a static gradient-mesh border ring, no filter/backdrop-filter
 // involved. This appends the .card-sheen child span once per card (plain DOM
@@ -1568,7 +1566,6 @@ function App(){
 
   return(
     <div className="dashboard-reveal" style={{fontFamily:"'Geist',system-ui,sans-serif",minHeight:"100vh",background:"transparent",color:T.text,position:"relative",boxSizing:"border-box",paddingLeft:mob?0:(navCollapsed?80:230),transition:"padding-left 0.22s cubic-bezier(0.23,1,0.32,1)"}}>
-      {window.LightPillar&&<div className="light-pillar-bg"><LightPillar topColor="#5227FF" bottomColor="#FF9FFC" intensity={1.0} rotationSpeed={0.3} glowAmount={0.002} pillarWidth={3.7} pillarHeight={0.4} noiseIntensity={0.5} pillarRotation={25} interactive={false} mixBlendMode="screen" quality="high"/></div>}
       {/* Status info lives in the sidebar sync dot + Logs button */}
       {/* Full monitoring panel modal */}
       {/* Toast notification — auto-dismisses after 3.5s, never blocks interaction */}
