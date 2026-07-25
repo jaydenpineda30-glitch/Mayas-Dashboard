@@ -9,10 +9,12 @@ const { useState, useEffect, useRef } = React;
 function trk(name){try{if(window.UsageTracker)window.UsageTracker.track(name);}catch(_){}}
 // LightPillar background effect from light-pillar.js (loads three.js from CDN on demand)
 const LightPillar = window.LightPillar;
-// GlassSurface liquid-glass filter from glass-surface.js — callback ref attached to every
-// .card-rim div. Reads the element's own inline border-radius (cards use 20, some smaller
-// widgets like the weather card use 16) so the displacement map's edge rounding matches.
-function glassAttach(el){if(el&&window.GlassSurfaceAttach)window.GlassSurfaceAttach(el,{borderRadius:parseFloat(el.style.borderRadius)||20});}
+// glassAttach previously wired up glass-surface.js's SVG feDisplacementMap backdrop-filter
+// on every .card-rim div. Measured: that filter alone halved frame rate (60fps -> 30fps),
+// since SVG-referenced backdrop-filter isn't GPU-accelerated in WebKit and was recomputed
+// every frame against the animated LightPillar background behind it. Disabled here so cards
+// fall back to their existing plain blur(24px) backdrop-filter, which is cheap.
+function glassAttach(el){}
 // Use the enhanced ErrorBoundary from error-boundary.js if it loaded, otherwise inline fallback
 const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
   constructor(props) { super(props); this.state = { err: null }; }

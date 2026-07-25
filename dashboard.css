@@ -256,20 +256,11 @@ button:active:not([disabled]){transform:scale(0.97);}
 }
 .dashboard-reveal{animation:dashboard-reveal 600ms var(--ease-out) both;}
 
-/* ── GlassSurface retrofit on .card-rim (glass-surface.js attaches the SVG
-   displacement filter via a callback ref; this points backdrop-filter at it).
-   !important is required because card()/fCard()/PCARD in app.jsx set
-   backdropFilter inline and React re-applies that literal value on every
-   re-render — the CSS class alone would lose that fight without !important.
-   Scoped to "no-preference" so users with reduced-transparency enabled keep
-   the plain solid-background fallback below untouched. ── */
-.glass-surface__filter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:-1;}
-@media (prefers-reduced-transparency: no-preference) {
-  .card-rim.glass-surface--svg{
-    backdrop-filter:var(--filter-id,none) saturate(var(--glass-saturation,1.4)) !important;
-    -webkit-backdrop-filter:var(--filter-id,none) saturate(var(--glass-saturation,1.4)) !important;
-  }
-}
+/* ── GlassSurface retrofit on .card-rim: DISABLED (see app.jsx glassAttach).
+   The SVG feDisplacementMap backdrop-filter it applied here measured 60fps -> 30fps
+   on the live site (unaccelerated in WebKit, recomputed every frame against the
+   animated LightPillar background). Cards now use their existing plain
+   blur(24px) backdrop-filter from card()/fCard()/PCARD in app.jsx instead. ── */
 
 /* ── Reduced transparency: solid fallbacks for glass surfaces ── */
 @media (prefers-reduced-transparency: reduce) {
