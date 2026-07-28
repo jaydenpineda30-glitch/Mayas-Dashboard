@@ -47,7 +47,8 @@ const ErrorBoundary = window.ErrorBoundary || class extends React.Component {
 };
 
 const T={bg:"#0a0a0a",bg2:"rgba(225,234,255,0.07)",bg3:"rgba(225,234,255,0.04)",border:"rgba(255,255,255,0.10)",border2:"rgba(255,255,255,0.16)",text:"#e6ecf5",text2:"#9aa2b2",text3:"rgba(255,255,255,0.30)",accent:"#FF9FFC",accentBg:"rgba(255,159,252,0.15)",danger:"#ff6b6b",dangerBg:"rgba(255,107,107,0.15)",success:"#69f0ae",successBg:"rgba(105,240,174,0.15)",warn:"#ffd166",warnBg:"rgba(255,209,102,0.15)",orange:"#ff9a3c",orangeBg:"rgba(255,154,60,0.15)"};
-// DAYS, TASK_CATS, SUBJECTS, SC, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
+// DAYS, TASK_CATS, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
+// Subjects, their colours, and assessment types are user data now (uni.subjectDefs / uni.typeDefs)
 
 // ── Navigation glyphs — consistent stroke-based line icons (replaces emoji) ──
 const NAV_PAGES=["Dashboard","Uni","Personal","Finance","Shopping"];
@@ -145,8 +146,14 @@ const cardBg="radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 
 const cardShadow="0 18px 46px rgba(0,0,0,0.52),0 6px 16px rgba(0,0,0,0.34),inset 0 1px 0 rgba(255,255,255,0.22)";
 const cardShadowSoft="0 10px 26px rgba(0,0,0,0.44),inset 0 1px 0 rgba(255,255,255,0.18)";
 
+// Subject colour swatches — spaced around the wheel and clear of the pink accent
+// so subject dots stay distinguishable from the UI's own highlight colour.
+const SUBJ_SWATCHES=["#F2994A","#7F77DD","#1D9E75","#D4537E","#378ADD","#C6A15B","#E0574A","#3FB6C2","#9B6BD6","#84B54A"];
+
 const INIT={
-  uni:{subjects:Object.keys(SUBJECTS).map(function(k,i){return{id:i+1,name:k,progress:0};}),completedEvents:[],assessments:SYLLABUS_ASSESSMENTS.map(function(a){return{...a};})},
+  // subjectDefs/typeDefs are user-editable (Uni tab). They replaced the static
+  // SUBJECTS/SC/type lists that used to live in data.js, so they sync per-user.
+  uni:{subjects:[],completedEvents:[],subjectDefs:[],typeDefs:[],assessments:SYLLABUS_ASSESSMENTS.map(function(a){return{...a};})},
   personal:{
     tasks:[],
     archived:[],
@@ -195,6 +202,8 @@ function mergeWithDefaults(cloud){
     uni:{...INIT.uni,...u,
       subjects:Array.isArray(u.subjects)?u.subjects:INIT.uni.subjects,
       completedEvents:Array.isArray(u.completedEvents)?u.completedEvents:[],
+      subjectDefs:Array.isArray(u.subjectDefs)?u.subjectDefs:[],
+      typeDefs:Array.isArray(u.typeDefs)?u.typeDefs:[],
       assessments:Array.isArray(u.assessments)&&u.assessments.length>0?reconcileAssessments(u.assessments,SYLLABUS_ASSESSMENTS):SYLLABUS_ASSESSMENTS.map(function(a){return{...a};}),
     },
     shopping:Array.isArray(cloud.shopping)?cloud.shopping:[],
@@ -503,7 +512,11 @@ function FinanceSection({data,onUpdate,mob}){
   function fmtRound(n){return Math.round(n).toLocaleString("en-AU");}
   const CATS=["Bills","Food","Fun","Other"];
   const CAT_COL={Bills:T.accent,Food:T.success,Fun:"#b3acff",Other:T.warn};
-  const sources=data.sources||[{id:1,name:"Casual role",amount:0}];
+  const sources=(Array.isArray(data.sources)&&data.sources.length)?data.sources:[{id:1,name:"Casual role",amount:0}];
+  // One source is "main" — its rate drives the savings-goal shifts maths.
+  const mainSourceId=(data.mainSourceId!==undefined&&sources.some(function(s){return s.id===data.mainSourceId;}))?data.mainSourceId:(sources[0]&&sources[0].id);
+  // Falls back to the legacy single finance.hourlyRate for data saved before per-source rates.
+  function srcRate(s){return Number(s.rate!==undefined?s.rate:(s.id===mainSourceId?(data.hourlyRate||0):0))||0;}
   const monthlyIncome=data.monthlyIncome||{};
   const allExpenses=data.expenses||[];
   const recurringTemplates=data.recurringTemplates||[];
@@ -514,11 +527,24 @@ function FinanceSection({data,onUpdate,mob}){
   const oneOffThisMonth=allExpenses.filter(function(e){return e.month===month;});
   const allThisMonth=recurringThisMonth.concat(oneOffThisMonth);
   const srcAmounts=monthlyIncome[month]||{};
-  const hourlyRate=Number(data.hourlyRate||0);
+  const mainSource=sources.filter(function(s){return s.id===mainSourceId;})[0];
+  const hourlyRate=mainSource?srcRate(mainSource):0;
   const totalIncome=sources.reduce(function(a,s){var amt=srcAmounts[s.id]!==undefined?Number(srcAmounts[s.id]):Number(s.amount)||0;return a+amt;},0);
   const totalExpenses=allThisMonth.reduce(function(a,e){return a+Number(e.amount);},0);
   const net=totalIncome-totalExpenses;
-  function updateHourlyRate(val){onUpdate({...data,hourlyRate:Number(val)});}
+  function updateSourceRate(id,val){onUpdate({...data,sources:sources.map(function(s){return s.id===id?{...s,rate:Number(val)||0}:s;})});}
+  function setMainSource(id){trk("finance.source_main");onUpdate({...data,mainSourceId:id});}
+  function addSource(){trk("finance.source_add");const nid=Date.now();onUpdate({...data,sources:sources.concat([{id:nid,name:"",amount:0,rate:0}])});}
+  function deleteSource(id){
+    if(sources.length<=1)return;                       // always keep at least one
+    trk("finance.source_delete");
+    const next=sources.filter(function(s){return s.id!==id;});
+    // Drop this source's per-month income entries so deleted roles stop counting.
+    const mi={};Object.keys(monthlyIncome).forEach(function(m){const row={...monthlyIncome[m]};delete row[id];mi[m]=row;});
+    const patch={...data,sources:next,monthlyIncome:mi};
+    if(mainSourceId===id)patch.mainSourceId=next[0].id;
+    onUpdate(patch);
+  }
   const billsRecurring=recurringThisMonth.filter(function(e){return e.cat==="Bills";});
   const billsMonthlyTotal=billsRecurring.reduce(function(a,e){return a+Number(e.amount);},0);
   const weeklyBills=billsMonthlyTotal*12/52;
@@ -758,7 +784,7 @@ function FinanceSection({data,onUpdate,mob}){
               <div style={{...fGlassMini,padding:"14px 16px"}}>
                 <div style={{...fStatLabel,marginBottom:4}}>Shifts/mo</div>
                 <div style={{fontSize:mob?18:22,fontWeight:500,letterSpacing:"-0.02em",color:sgShiftsNeeded!=null?T.text:T.text3,lineHeight:1.05,fontVariantNumeric:"tabular-nums"}}>{sgShiftsNeeded!=null?sgShiftsNeeded:"—"}</div>
-                <div style={{fontSize:10,color:T.text3,marginTop:4}}>{hourlyRate>0?"@ $"+hourlyRate+"/hr · 6h avg":"set hourly rate ↑"}</div>
+                <div style={{fontSize:10,color:T.text3,marginTop:4}}>{hourlyRate>0?"@ $"+hourlyRate+"/hr · 6h avg"+(mainSource&&mainSource.name?" · "+mainSource.name:""):"set a rate on your main role ↑"}</div>
               </div>
             </div>
             <div style={{marginBottom:12}}>
@@ -786,19 +812,35 @@ function FinanceSection({data,onUpdate,mob}){
               <div style={fStatLabel}>Income sources</div>
               <button style={editSrc?{...editPill,color:T.accent,border:"1px solid rgba(255,159,252,0.5)",background:"rgba(255,159,252,0.14)"}:editPill} onClick={function(){setEditSrc(function(s){return !s;});}}><UIcon name="pencil" size={11}/>{editSrc?"Done":"Edit"}</button>
             </div>
-            {sources.map(function(s){const val=srcAmounts[s.id]!==undefined?srcAmounts[s.id]:(s.amount||"");return(
-              <div key={s.id} style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,overflow:"hidden"}}>
-                <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.success,opacity:0.55}}/>
-                {editSrc&&<input style={{...fInp,marginBottom:5,fontSize:11}} placeholder={"Source "+s.id} value={s.name} onChange={function(ev){updateSourceName(s.id,ev.target.value);}}/>}
-                {!editSrc&&<div style={{fontSize:11,color:T.text2,marginBottom:4}}>{s.name||"Source "+s.id}</div>}
-                <input style={{...fInp,padding:"4px 8px",fontSize:13,fontWeight:600}} type="number" step="0.01" placeholder="0.00" value={val} onBlur={function(){trk("finance.income_edit");}} onChange={function(ev){updateSourceIncome(s.id,ev.target.value);}}/>
+            {sources.map(function(s){
+              const val=srcAmounts[s.id]!==undefined?srcAmounts[s.id]:(s.amount||"");
+              const isMain=s.id===mainSourceId;
+              return(
+              <div key={s.id} style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+(isMain?"rgba(105,240,174,0.28)":T.border),marginBottom:6,overflow:"hidden"}}>
+                <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.success,opacity:isMain?0.9:0.35}}/>
+                {editSrc
+                  ?<div style={{display:"flex",alignItems:"center",gap:6,marginBottom:5}}>
+                    <input style={{...fInp,fontSize:11}} placeholder="Role name" value={s.name} onChange={function(ev){updateSourceName(s.id,ev.target.value);}}/>
+                    {sources.length>1&&<button title="Remove this source" style={{...editPill,padding:"3px 8px",flexShrink:0,color:T.danger,border:"1px solid rgba(255,107,107,0.35)"}} onClick={function(){deleteSource(s.id);}}>✕</button>}
+                  </div>
+                  :<div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
+                    <div style={{fontSize:11,color:T.text2}}>{s.name||"Untitled role"}</div>
+                    {isMain&&<span style={{fontSize:8.5,fontWeight:700,letterSpacing:"0.06em",color:T.success,background:"rgba(105,240,174,0.12)",border:"0.5px solid rgba(105,240,174,0.3)",borderRadius:5,padding:"1px 5px"}}>MAIN</span>}
+                  </div>}
+                <div style={{display:"flex",gap:6,alignItems:"flex-end"}}>
+                  <div style={{flex:1.4,minWidth:0}}>
+                    <div style={{fontSize:9,color:T.text3,marginBottom:2}}>Paid this month</div>
+                    <input style={{...fInp,padding:"4px 8px",fontSize:13,fontWeight:600}} type="number" step="0.01" placeholder="0.00" value={val} onBlur={function(){trk("finance.income_edit");}} onChange={function(ev){updateSourceIncome(s.id,ev.target.value);}}/>
+                  </div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:9,color:T.text3,marginBottom:2}}>Rate $/hr</div>
+                    <input style={{...fInp,padding:"4px 8px",fontSize:12}} type="number" step="0.01" placeholder="0.00" value={s.rate!==undefined?(s.rate||""):(isMain?(data.hourlyRate||""):"")} onChange={function(ev){updateSourceRate(s.id,ev.target.value);}}/>
+                  </div>
+                  {!isMain&&<button title="Use this role's rate for the savings maths" style={{...editPill,padding:"4px 9px",flexShrink:0}} onClick={function(){setMainSource(s.id);}}>Set main</button>}
+                </div>
               </div>
             );})}
-            <div style={{position:"relative",padding:"9px 12px",paddingLeft:14,borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,overflow:"hidden"}}>
-              <div style={{position:"absolute",left:0,top:6,bottom:6,width:2,borderRadius:1,background:T.text3,opacity:0.35}}/>
-              <div style={{fontSize:11,color:T.text2,marginBottom:4}}>Hourly rate ($/hr)</div>
-              <input style={{...fInp,padding:"4px 8px",fontSize:12}} type="number" step="0.01" placeholder="e.g. 41.58" value={hourlyRate||""} onChange={function(ev){updateHourlyRate(ev.target.value);}}/>
-            </div>
+            <button style={{...editPill,width:"100%",justifyContent:"center",padding:"7px 10px"}} onClick={addSource}>+ Add income source</button>
           </div>
           {isCurrentMonth&&totalExpenses>0&&(function(){
             var over=burnDiff>0;
@@ -989,6 +1031,12 @@ function App(){
   const [geminiPreview,setGeminiPreview]=useState(null);
   const [showAddAssess,setShowAddAssess]=useState(false);
   const [addAssessForm,setAddAssessForm]=useState({subject:"Other",name:"",type:"SUBMISSION",date:todayStr()});
+  const [newTypeOpen,setNewTypeOpen]=useState(false);
+  const [newTypeText,setNewTypeText]=useState("");
+  // Subjects card (Uni tab)
+  const [showSubjects,setShowSubjects]=useState(false);
+  const [editSubjCode,setEditSubjCode]=useState(null);
+  const [subjForm,setSubjForm]=useState({code:"",name:"",color:"#FF9FFC"});
   const [gcalExcludedIds,setGcalExcludedIds]=useState(function(){try{var x=localStorage.getItem('__gcal_excluded__');return x?JSON.parse(x):[];}catch(_){return [];}});
 
   // Call this anywhere in App to show a brief auto-dismissing notification.
@@ -1300,10 +1348,19 @@ function App(){
     });
   }
   // Assessment helpers
+  // ── User-defined subjects & assessment types (were static in data.js) ──────
+  const subjectDefs=(data.uni&&data.uni.subjectDefs)||[];
+  const SUBJ=(function(){const o={};subjectDefs.forEach(function(s){if(s.code)o[s.code]=s.name||s.code;});return o;})();
+  const SCOL=(function(){const o={};subjectDefs.forEach(function(s){if(s.code)o[s.code]=s.color||T.accent;});return o;})();
+  const BUILTIN_TYPES=["SUBMISSION","IN-CLASS","EXAM"];
+  const typeDefs=(data.uni&&data.uni.typeDefs)||[];
+  const ALL_TYPES=BUILTIN_TYPES.concat(typeDefs.filter(function(t){return BUILTIN_TYPES.indexOf(t)===-1;}));
   function typeBadge(type){
     if(type==="IN-CLASS")return{label:"IN-CLASS",bg:"rgba(255,154,60,0.12)",color:"#ffb06a",border:"rgba(255,154,60,0.28)"};
     if(type==="EXAM")return{label:"EXAM",bg:"rgba(255,107,107,0.12)",color:"#ff9090",border:"rgba(255,107,107,0.28)"};
     if(type==="SUBMISSION")return{label:"SUBMISSION",bg:"rgba(255,159,252,0.12)",color:"#ffb0f5",border:"rgba(255,159,252,0.28)"};
+    // Custom types keep their own label rather than collapsing to "ASSESSMENT"
+    if(type)return{label:String(type).toUpperCase(),bg:"rgba(179,172,255,0.12)",color:"#c9c3ff",border:"rgba(179,172,255,0.30)"};
     return{label:"ASSESSMENT",bg:"rgba(255,209,102,0.12)",color:"#ffd166",border:"rgba(255,209,102,0.28)"};
   }
   // Upcoming pulls from structured assessments — no GCal keyword matching needed
@@ -1351,6 +1408,31 @@ function App(){
   }
   function toggleAssessmentDone(id){trk("uni.assessment_complete");setData(function(p){const as=p.uni.assessments||[];return{...p,uni:{...p.uni,assessments:as.map(function(a){return a.id===id?{...a,done:!a.done}:a;})}};}); }
   function removeAssessment(id){setData(function(p){return{...p,uni:{...p.uni,assessments:(p.uni.assessments||[]).filter(function(a){return a.id!==id;})}};}); }
+  function addSubject(code,name,color){
+    const c=String(code||"").trim();if(!c)return false;
+    let dup=false;
+    setData(function(p){
+      const defs=p.uni.subjectDefs||[];
+      if(defs.some(function(s){return s.code.toLowerCase()===c.toLowerCase();})){dup=true;return p;}
+      trk("uni.subject_add");
+      return{...p,uni:{...p.uni,subjectDefs:defs.concat([{code:c,name:(name||"").trim()||c,color:color||T.accent}])}};
+    });
+    return !dup;
+  }
+  function updateSubject(code,patch){setData(function(p){return{...p,uni:{...p.uni,subjectDefs:(p.uni.subjectDefs||[]).map(function(s){return s.code===code?{...s,...patch}:s;})}};});}
+  // Assessments keep their subject string, so deleting a subject just drops its colour.
+  function deleteSubject(code){trk("uni.subject_delete");setData(function(p){return{...p,uni:{...p.uni,subjectDefs:(p.uni.subjectDefs||[]).filter(function(s){return s.code!==code;})}};});}
+  function addTypeDef(t){
+    const v=String(t||"").trim().toUpperCase();if(!v)return "";
+    setData(function(p){
+      const td=p.uni.typeDefs||[];
+      if(BUILTIN_TYPES.indexOf(v)!==-1||td.indexOf(v)!==-1)return p;
+      trk("uni.type_add");
+      return{...p,uni:{...p.uni,typeDefs:td.concat([v])}};
+    });
+    return v;
+  }
+  function deleteTypeDef(t){setData(function(p){return{...p,uni:{...p.uni,typeDefs:(p.uni.typeDefs||[]).filter(function(x){return x!==t;})}};});}
   function addAssessment(){
     if(!addAssessForm.name||!addAssessForm.date)return;
     const na={id:"custom-"+Date.now(),subject:addAssessForm.subject,name:addAssessForm.name,type:addAssessForm.type,date:addAssessForm.date,done:false};
@@ -1365,7 +1447,7 @@ function App(){
     try{localStorage.setItem('__gemini_key__',key);}catch(_){}
     setGeminiLoading(true);setGeminiPreview(null);
     try{
-      const prompt="Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: "+syllabusStart+"\nWeek 1 = week of "+syllabusStart+"\nToday: "+todayStr()+"\n\nSubjects (use exact keys): "+(Object.keys(SUBJECTS).join(", ")||"invent short subject codes (e.g. ACC1) and reuse them consistently")+"\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n"+syllabusText;
+      const prompt="Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: "+syllabusStart+"\nWeek 1 = week of "+syllabusStart+"\nToday: "+todayStr()+"\n\nSubjects (use exact keys): "+(Object.keys(SUBJ).join(", ")||"invent short subject codes (e.g. ACC1) and reuse them consistently")+"\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n"+syllabusText;
       const resp=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1}})});
       if(!resp.ok)throw new Error("Gemini API error "+resp.status);
       const json=await resp.json();
@@ -1450,7 +1532,7 @@ function App(){
   function updateShopping(sh){setData(function(p){return{...p,shopping:sh};});}
 
   function evColor(ev){return ev.calColor||"#4285F4";}
-  function evLabel(ev){const keys=Object.keys(SUBJECTS);const match=keys.find(function(k){return ev.title&&ev.title.toUpperCase().includes(k.toUpperCase());});return match||ev.calName||"Google";}
+  function evLabel(ev){const keys=Object.keys(SUBJ);const match=keys.find(function(k){return ev.title&&ev.title.toUpperCase().includes(k.toUpperCase());});return match||ev.calName||"Google";}
 
   function renderWeek(){
     if(mob){
@@ -1730,7 +1812,7 @@ function App(){
           {/* Assessments */}
           <div className="card-rim" ref={glassAttach} style={card({breakInside:"avoid"})}>
               <div style={sT}>Upcoming assessments</div>
-              {upcoming.length===0?<div style={{fontSize:12,color:T.text2}}>All clear ✓</div>:upcoming.map(function(a){const days=daysBetween(a.date);const col=SC[a.subject]||T.accent;const dayLabel=days===0?"Today":days===1?"Tomorrow":days<=13?WX_DAYS[new Date(a.date+"T00:00").getDay()]+" · "+days+" days":fmtDate(a.date);return(<div key={a.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,cursor:"pointer"}} onClick={function(){setPage("Uni");}}>
+              {upcoming.length===0?<div style={{fontSize:12,color:T.text2}}>All clear ✓</div>:upcoming.map(function(a){const days=daysBetween(a.date);const col=SCOL[a.subject]||T.accent;const dayLabel=days===0?"Today":days===1?"Tomorrow":days<=13?WX_DAYS[new Date(a.date+"T00:00").getDay()]+" · "+days+" days":fmtDate(a.date);return(<div key={a.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",borderRadius:8,background:T.bg3,border:"0.5px solid "+T.border,marginBottom:6,cursor:"pointer"}} onClick={function(){setPage("Uni");}}>
                 <div style={{width:7,height:7,borderRadius:"50%",background:col,flexShrink:0}}/>
                 <div style={{flex:1,minWidth:0,fontSize:12,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}><span style={{color:col,fontWeight:700}}>{a.subject}</span>{" — "}{a.title}</div>
                 <div style={{fontSize:10,color:days<=3?T.danger:T.text2,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>{dayLabel}</div>
@@ -1761,6 +1843,85 @@ function App(){
             const uc28=new Date();uc28.setDate(uc28.getDate()+28);const ucEnd=dStr(uc28);
             const upcomingClasses=dedupedEvents.filter(function(ev){return isUniCalEv(ev)&&!isAssessmentEvent(ev)&&!ev.allDay&&ev.date>=todayStr()&&ev.date<=ucEnd;}).sort(function(a,b){return a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"");});
             return(<React.Fragment>
+              {/* ── Subjects — user-defined codes, names and colours ── */}
+              <div className="card-rim" style={card()}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <div>
+                    <div style={sT}>Subjects</div>
+                    <div style={{fontSize:10,color:T.text3,marginTop:2}}>{subjectDefs.length===0?"None yet — add your units to colour-code everything":subjectDefs.length+(subjectDefs.length===1?" subject":" subjects")}</div>
+                  </div>
+                  <button style={editPill} onClick={function(){setShowSubjects(function(v){return !v;});}}>{showSubjects?"Hide ▲":(subjectDefs.length===0?"Add ▼":"Manage ▼")}</button>
+                </div>
+                {!showSubjects&&subjectDefs.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:12}}>
+                  {subjectDefs.map(function(s){return(
+                    <div key={s.code} title={s.name} style={{display:"flex",alignItems:"center",gap:6,padding:"4px 10px",borderRadius:999,background:"rgba(255,255,255,0.04)",border:"0.5px solid "+s.color+"55"}}>
+                      <div style={{width:7,height:7,borderRadius:"50%",background:s.color,boxShadow:"0 0 7px "+s.color}}/>
+                      <span style={{fontSize:11,fontWeight:600,color:T.text2}}>{s.code}</span>
+                    </div>
+                  );})}
+                </div>}
+                {showSubjects&&<div style={{marginTop:14}}>
+                  {subjectDefs.map(function(s){
+                    const isEd=editSubjCode===s.code;
+                    return(
+                    <div key={s.code} style={{padding:"9px 11px",borderRadius:10,background:T.bg3,border:"0.5px solid "+(isEd?s.color+"66":T.border),marginBottom:6}}>
+                      {isEd
+                        ?<div style={{display:"flex",flexDirection:"column",gap:6}}>
+                          <input style={{...inp,padding:"7px 10px",fontSize:12}} placeholder="Full subject name" value={s.name} onChange={function(ev){updateSubject(s.code,{name:ev.target.value});}}/>
+                          <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
+                            {SUBJ_SWATCHES.map(function(c){return(
+                              <button key={c} title={c} onClick={function(){updateSubject(s.code,{color:c});}}
+                                style={{width:20,height:20,borderRadius:"50%",background:c,cursor:"pointer",border:s.color===c?"2px solid #fff":"1px solid rgba(255,255,255,0.18)",boxShadow:s.color===c?"0 0 9px "+c:"none",padding:0}}/>
+                            );})}
+                          </div>
+                          <div style={{display:"flex",gap:6}}>
+                            <button style={{...editPill,flex:1,justifyContent:"center"}} onClick={function(){setEditSubjCode(null);}}>Done</button>
+                            <button style={{...editPill,color:T.danger,border:"1px solid rgba(255,107,107,0.35)"}} onClick={function(){deleteSubject(s.code);setEditSubjCode(null);}}>Delete</button>
+                          </div>
+                        </div>
+                        :<div style={{display:"flex",alignItems:"center",gap:9,cursor:"pointer"}} onClick={function(){setEditSubjCode(s.code);}}>
+                          <div style={{width:8,height:8,borderRadius:"50%",background:s.color,boxShadow:"0 0 7px "+s.color,flexShrink:0}}/>
+                          <div style={{fontSize:12,fontWeight:700,color:T.text,flexShrink:0}}>{s.code}</div>
+                          <div style={{fontSize:11,color:T.text3,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.name}</div>
+                          <span style={{fontSize:10,color:T.text3,flexShrink:0}}>Edit</span>
+                        </div>}
+                    </div>
+                  );})}
+                  {/* New subject */}
+                  <div style={{padding:"10px 11px",borderRadius:10,background:"rgba(255,159,252,0.05)",border:"0.5px dashed rgba(255,159,252,0.3)",marginTop:subjectDefs.length?8:0}}>
+                    <div style={{display:"flex",gap:6,marginBottom:7}}>
+                      <input style={{...inp,padding:"7px 10px",fontSize:12,flex:"0 0 34%"}} placeholder="Code" value={subjForm.code} onChange={function(ev){setSubjForm(function(f){return{...f,code:ev.target.value};});}}/>
+                      <input style={{...inp,padding:"7px 10px",fontSize:12,flex:1,minWidth:0}} placeholder="Full name" value={subjForm.name} onChange={function(ev){setSubjForm(function(f){return{...f,name:ev.target.value};});}}/>
+                    </div>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:8}}>
+                      {SUBJ_SWATCHES.map(function(c){return(
+                        <button key={c} title={c} onClick={function(){setSubjForm(function(f){return{...f,color:c};});}}
+                          style={{width:20,height:20,borderRadius:"50%",background:c,cursor:"pointer",border:subjForm.color===c?"2px solid #fff":"1px solid rgba(255,255,255,0.18)",boxShadow:subjForm.color===c?"0 0 9px "+c:"none",padding:0}}/>
+                      );})}
+                    </div>
+                    <button style={{...btnGlassP,width:"100%",justifyContent:"center",padding:"8px 10px",opacity:subjForm.code.trim()?1:0.45}}
+                      onClick={function(){
+                        if(!subjForm.code.trim())return;
+                        if(addSubject(subjForm.code,subjForm.name,subjForm.color)){
+                          setSubjForm({code:"",name:"",color:SUBJ_SWATCHES[(subjectDefs.length+1)%SUBJ_SWATCHES.length]});
+                        }else if(window.showToast){showToast("That subject code already exists","error");}
+                      }}>+ Add subject</button>
+                  </div>
+                  {/* Custom assessment types — added from the Add Assessment form, removable here */}
+                  {typeDefs.length>0&&<div style={{marginTop:14,paddingTop:12,borderTop:"0.5px solid "+T.border}}>
+                    <div style={{fontSize:9.5,fontWeight:700,color:T.text3,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:7}}>Your assessment types</div>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                      {typeDefs.map(function(t){return(
+                        <div key={t} style={{display:"flex",alignItems:"center",gap:6,padding:"3px 7px 3px 9px",borderRadius:999,background:"rgba(179,172,255,0.10)",border:"0.5px solid rgba(179,172,255,0.28)"}}>
+                          <span style={{fontSize:10,fontWeight:700,color:"#c9c3ff",letterSpacing:"0.03em"}}>{t}</span>
+                          <button title={"Remove "+t} onClick={function(){deleteTypeDef(t);}} style={{background:"none",border:"none",padding:0,cursor:"pointer",color:T.text3,fontSize:11,lineHeight:1}}>✕</button>
+                        </div>
+                      );})}
+                    </div>
+                  </div>}
+                </div>}
+              </div>
+
               {/* ── Assessments ── */}
               <div className="card-rim" ref={glassAttach} style={card()}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:totalA>0?10:0}}>
@@ -1942,7 +2103,7 @@ function App(){
             <div>
               <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Subject</div>
               <select style={{...inp,padding:"9px 11px"}} value={addAssessForm.subject} onChange={function(ev){setAddAssessForm(function(f){return{...f,subject:ev.target.value};});}}>
-                {Object.keys(SUBJECTS).map(function(s){return<option key={s} value={s}>{s}</option>;})}
+                {Object.keys(SUBJ).map(function(s){return<option key={s} value={s}>{s}</option>;})}
                 <option value="Other">Other</option>
               </select>
             </div>
@@ -1952,11 +2113,22 @@ function App(){
             </div>
             <div>
               <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Type</div>
-              <select style={{...inp,padding:"9px 11px"}} value={addAssessForm.type} onChange={function(ev){setAddAssessForm(function(f){return{...f,type:ev.target.value};});}}>
+              <select style={{...inp,padding:"9px 11px"}} value={newTypeOpen?"__new__":addAssessForm.type} onChange={function(ev){
+                const v=ev.target.value;
+                if(v==="__new__"){setNewTypeOpen(true);return;}
+                setNewTypeOpen(false);setAddAssessForm(function(f){return{...f,type:v};});
+              }}>
                 <option value="SUBMISSION">Submission</option>
                 <option value="IN-CLASS">In-Class / Supervised</option>
                 <option value="EXAM">Exam</option>
+                {typeDefs.filter(function(t){return BUILTIN_TYPES.indexOf(t)===-1;}).map(function(t){return<option key={t} value={t}>{t.charAt(0)+t.slice(1).toLowerCase()}</option>;})}
+                <option value="__new__">+ New type…</option>
               </select>
+              {newTypeOpen&&<div style={{display:"flex",gap:6,marginTop:6}}>
+                <input autoFocus style={{...inp,padding:"8px 11px"}} placeholder="e.g. Presentation" value={newTypeText} onChange={function(ev){setNewTypeText(ev.target.value);}}
+                  onKeyDown={function(ev){if(ev.key==="Enter"){ev.preventDefault();const v=addTypeDef(newTypeText);if(v){setAddAssessForm(function(f){return{...f,type:v};});setNewTypeText("");setNewTypeOpen(false);}}}}/>
+                <button style={{...btnGlassP,padding:"8px 14px",flexShrink:0}} onClick={function(){const v=addTypeDef(newTypeText);if(v){setAddAssessForm(function(f){return{...f,type:v};});setNewTypeText("");setNewTypeOpen(false);}}}>Save</button>
+              </div>}
             </div>
             <div>
               <div style={{fontSize:11,color:T.text2,marginBottom:5}}>Due date</div>

@@ -124,7 +124,8 @@ var T = {
   orange: "#ff9a3c",
   orangeBg: "rgba(255,154,60,0.15)"
 };
-// DAYS, TASK_CATS, SUBJECTS, SC, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
+// DAYS, TASK_CATS, SYLLABUS_ASSESSMENTS, WX_MAP, WX_DAYS → data.js
+// Subjects, their colours, and assessment types are user data now (uni.subjectDefs / uni.typeDefs)
 
 // ── Navigation glyphs — consistent stroke-based line icons (replaces emoji) ──
 var NAV_PAGES = ["Dashboard", "Uni", "Personal", "Finance", "Shopping"];
@@ -580,16 +581,18 @@ var btnGlassP = {
 var cardBg = "radial-gradient(ellipse 108% 72px at 0% 0%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.06) 40%,transparent 65%),radial-gradient(ellipse 108% 60px at 100% 100%,rgba(255,255,255,0.09) 0%,rgba(255,255,255,0.02) 40%,transparent 65%),rgba(58,28,54,0.70)";
 var cardShadow = "0 18px 46px rgba(0,0,0,0.52),0 6px 16px rgba(0,0,0,0.34),inset 0 1px 0 rgba(255,255,255,0.22)";
 var cardShadowSoft = "0 10px 26px rgba(0,0,0,0.44),inset 0 1px 0 rgba(255,255,255,0.18)";
+
+// Subject colour swatches — spaced around the wheel and clear of the pink accent
+// so subject dots stay distinguishable from the UI's own highlight colour.
+var SUBJ_SWATCHES = ["#F2994A", "#7F77DD", "#1D9E75", "#D4537E", "#378ADD", "#C6A15B", "#E0574A", "#3FB6C2", "#9B6BD6", "#84B54A"];
 var INIT = {
+  // subjectDefs/typeDefs are user-editable (Uni tab). They replaced the static
+  // SUBJECTS/SC/type lists that used to live in data.js, so they sync per-user.
   uni: {
-    subjects: Object.keys(SUBJECTS).map(function (k, i) {
-      return {
-        id: i + 1,
-        name: k,
-        progress: 0
-      };
-    }),
+    subjects: [],
     completedEvents: [],
+    subjectDefs: [],
+    typeDefs: [],
     assessments: SYLLABUS_ASSESSMENTS.map(function (a) {
       return _objectSpread({}, a);
     })
@@ -661,6 +664,8 @@ function mergeWithDefaults(cloud) {
     uni: _objectSpread(_objectSpread(_objectSpread({}, INIT.uni), u), {}, {
       subjects: Array.isArray(u.subjects) ? u.subjects : INIT.uni.subjects,
       completedEvents: Array.isArray(u.completedEvents) ? u.completedEvents : [],
+      subjectDefs: Array.isArray(u.subjectDefs) ? u.subjectDefs : [],
+      typeDefs: Array.isArray(u.typeDefs) ? u.typeDefs : [],
       assessments: Array.isArray(u.assessments) && u.assessments.length > 0 ? reconcileAssessments(u.assessments, SYLLABUS_ASSESSMENTS) : SYLLABUS_ASSESSMENTS.map(function (a) {
         return _objectSpread({}, a);
       })
@@ -1669,11 +1674,19 @@ function FinanceSection(_ref) {
     Fun: "#b3acff",
     Other: T.warn
   };
-  var sources = data.sources || [{
+  var sources = Array.isArray(data.sources) && data.sources.length ? data.sources : [{
     id: 1,
     name: "Casual role",
     amount: 0
   }];
+  // One source is "main" — its rate drives the savings-goal shifts maths.
+  var mainSourceId = data.mainSourceId !== undefined && sources.some(function (s) {
+    return s.id === data.mainSourceId;
+  }) ? data.mainSourceId : sources[0] && sources[0].id;
+  // Falls back to the legacy single finance.hourlyRate for data saved before per-source rates.
+  function srcRate(s) {
+    return Number(s.rate !== undefined ? s.rate : s.id === mainSourceId ? data.hourlyRate || 0 : 0) || 0;
+  }
   var monthlyIncome = data.monthlyIncome || {};
   var allExpenses = data.expenses || [];
   var recurringTemplates = data.recurringTemplates || [];
@@ -1696,7 +1709,10 @@ function FinanceSection(_ref) {
   });
   var allThisMonth = recurringThisMonth.concat(oneOffThisMonth);
   var srcAmounts = monthlyIncome[month] || {};
-  var hourlyRate = Number(data.hourlyRate || 0);
+  var mainSource = sources.filter(function (s) {
+    return s.id === mainSourceId;
+  })[0];
+  var hourlyRate = mainSource ? srcRate(mainSource) : 0;
   var totalIncome = sources.reduce(function (a, s) {
     var amt = srcAmounts[s.id] !== undefined ? Number(srcAmounts[s.id]) : Number(s.amount) || 0;
     return a + amt;
@@ -1705,10 +1721,52 @@ function FinanceSection(_ref) {
     return a + Number(e.amount);
   }, 0);
   var net = totalIncome - totalExpenses;
-  function updateHourlyRate(val) {
+  function updateSourceRate(id, val) {
     onUpdate(_objectSpread(_objectSpread({}, data), {}, {
-      hourlyRate: Number(val)
+      sources: sources.map(function (s) {
+        return s.id === id ? _objectSpread(_objectSpread({}, s), {}, {
+          rate: Number(val) || 0
+        }) : s;
+      })
     }));
+  }
+  function setMainSource(id) {
+    trk("finance.source_main");
+    onUpdate(_objectSpread(_objectSpread({}, data), {}, {
+      mainSourceId: id
+    }));
+  }
+  function addSource() {
+    trk("finance.source_add");
+    var nid = Date.now();
+    onUpdate(_objectSpread(_objectSpread({}, data), {}, {
+      sources: sources.concat([{
+        id: nid,
+        name: "",
+        amount: 0,
+        rate: 0
+      }])
+    }));
+  }
+  function deleteSource(id) {
+    if (sources.length <= 1) return; // always keep at least one
+    trk("finance.source_delete");
+    var next = sources.filter(function (s) {
+      return s.id !== id;
+    });
+    // Drop this source's per-month income entries so deleted roles stop counting.
+    var mi = {};
+    Object.keys(monthlyIncome).forEach(function (m) {
+      var row = _objectSpread({}, monthlyIncome[m]);
+      delete row[id];
+      mi[m] = row;
+    });
+    var patch = _objectSpread(_objectSpread({}, data), {}, {
+      sources: next,
+      monthlyIncome: mi
+    });
+    if (mainSourceId === id) patch.mainSourceId = next[0].id;
+    onUpdate(patch);
   }
   var billsRecurring = recurringThisMonth.filter(function (e) {
     return e.cat === "Bills";
@@ -2858,7 +2916,7 @@ function FinanceSection(_ref) {
       color: T.text3,
       marginTop: 4
     }
-  }, hourlyRate > 0 ? "@ $" + hourlyRate + "/hr · 6h avg" : "set hourly rate ↑"))), /*#__PURE__*/React.createElement("div", {
+  }, hourlyRate > 0 ? "@ $" + hourlyRate + "/hr · 6h avg" + (mainSource && mainSource.name ? " · " + mainSource.name : "") : "set a rate on your main role ↑"))), /*#__PURE__*/React.createElement("div", {
     style: {
       marginBottom: 12
     }
@@ -3008,6 +3066,7 @@ function FinanceSection(_ref) {
     size: 11
   }), editSrc ? "Done" : "Edit")), sources.map(function (s) {
     var val = srcAmounts[s.id] !== undefined ? srcAmounts[s.id] : s.amount || "";
+    var isMain = s.id === mainSourceId;
     return /*#__PURE__*/React.createElement("div", {
       key: s.id,
       style: {
@@ -3016,7 +3075,7 @@ function FinanceSection(_ref) {
         paddingLeft: 14,
         borderRadius: 8,
         background: T.bg3,
-        border: "0.5px solid " + T.border,
+        border: "0.5px solid " + (isMain ? "rgba(105,240,174,0.28)" : T.border),
         marginBottom: 6,
         overflow: "hidden"
       }
@@ -3029,25 +3088,76 @@ function FinanceSection(_ref) {
         width: 2,
         borderRadius: 1,
         background: T.success,
-        opacity: 0.55
+        opacity: isMain ? 0.9 : 0.35
       }
-    }), editSrc && /*#__PURE__*/React.createElement("input", {
+    }), editSrc ? /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        marginBottom: 5
+      }
+    }, /*#__PURE__*/React.createElement("input", {
       style: _objectSpread(_objectSpread({}, fInp), {}, {
-        marginBottom: 5,
         fontSize: 11
       }),
-      placeholder: "Source " + s.id,
+      placeholder: "Role name",
       value: s.name,
       onChange: function onChange(ev) {
         updateSourceName(s.id, ev.target.value);
       }
-    }), !editSrc && /*#__PURE__*/React.createElement("div", {
+    }), sources.length > 1 && /*#__PURE__*/React.createElement("button", {
+      title: "Remove this source",
+      style: _objectSpread(_objectSpread({}, editPill), {}, {
+        padding: "3px 8px",
+        flexShrink: 0,
+        color: T.danger,
+        border: "1px solid rgba(255,107,107,0.35)"
+      }),
+      onClick: function onClick() {
+        deleteSource(s.id);
+      }
+    }, "\u2715")) : /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
-        color: T.text2,
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
         marginBottom: 4
       }
-    }, s.name || "Source " + s.id), /*#__PURE__*/React.createElement("input", {
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: T.text2
+      }
+    }, s.name || "Untitled role"), isMain && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 8.5,
+        fontWeight: 700,
+        letterSpacing: "0.06em",
+        color: T.success,
+        background: "rgba(105,240,174,0.12)",
+        border: "0.5px solid rgba(105,240,174,0.3)",
+        borderRadius: 5,
+        padding: "1px 5px"
+      }
+    }, "MAIN")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6,
+        alignItems: "flex-end"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1.4,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 9,
+        color: T.text3,
+        marginBottom: 2
+      }
+    }, "Paid this month"), /*#__PURE__*/React.createElement("input", {
       style: _objectSpread(_objectSpread({}, fInp), {}, {
         padding: "4px 8px",
         fontSize: 13,
@@ -3063,47 +3173,47 @@ function FinanceSection(_ref) {
       onChange: function onChange(ev) {
         updateSourceIncome(s.id, ev.target.value);
       }
-    }));
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "relative",
-      padding: "9px 12px",
-      paddingLeft: 14,
-      borderRadius: 8,
-      background: T.bg3,
-      border: "0.5px solid " + T.border,
-      overflow: "hidden"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      position: "absolute",
-      left: 0,
-      top: 6,
-      bottom: 6,
-      width: 2,
-      borderRadius: 1,
-      background: T.text3,
-      opacity: 0.35
-    }
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: T.text2,
-      marginBottom: 4
-    }
-  }, "Hourly rate ($/hr)"), /*#__PURE__*/React.createElement("input", {
-    style: _objectSpread(_objectSpread({}, fInp), {}, {
-      padding: "4px 8px",
-      fontSize: 12
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 9,
+        color: T.text3,
+        marginBottom: 2
+      }
+    }, "Rate $/hr"), /*#__PURE__*/React.createElement("input", {
+      style: _objectSpread(_objectSpread({}, fInp), {}, {
+        padding: "4px 8px",
+        fontSize: 12
+      }),
+      type: "number",
+      step: "0.01",
+      placeholder: "0.00",
+      value: s.rate !== undefined ? s.rate || "" : isMain ? data.hourlyRate || "" : "",
+      onChange: function onChange(ev) {
+        updateSourceRate(s.id, ev.target.value);
+      }
+    })), !isMain && /*#__PURE__*/React.createElement("button", {
+      title: "Use this role's rate for the savings maths",
+      style: _objectSpread(_objectSpread({}, editPill), {}, {
+        padding: "4px 9px",
+        flexShrink: 0
+      }),
+      onClick: function onClick() {
+        setMainSource(s.id);
+      }
+    }, "Set main")));
+  }), /*#__PURE__*/React.createElement("button", {
+    style: _objectSpread(_objectSpread({}, editPill), {}, {
+      width: "100%",
+      justifyContent: "center",
+      padding: "7px 10px"
     }),
-    type: "number",
-    step: "0.01",
-    placeholder: "e.g. 41.58",
-    value: hourlyRate || "",
-    onChange: function onChange(ev) {
-      updateHourlyRate(ev.target.value);
-    }
-  }))), isCurrentMonth && totalExpenses > 0 && function () {
+    onClick: addSource
+  }, "+ Add income source")), isCurrentMonth && totalExpenses > 0 && function () {
     var over = burnDiff > 0;
     var edgeRgb = over ? "255,107,107" : "105,240,174";
     var edgeSt = {
@@ -3867,7 +3977,32 @@ function App() {
     _useState106 = _slicedToArray(_useState105, 2),
     addAssessForm = _useState106[0],
     setAddAssessForm = _useState106[1];
-  var _useState107 = useState(function () {
+  var _useState107 = useState(false),
+    _useState108 = _slicedToArray(_useState107, 2),
+    newTypeOpen = _useState108[0],
+    setNewTypeOpen = _useState108[1];
+  var _useState109 = useState(""),
+    _useState110 = _slicedToArray(_useState109, 2),
+    newTypeText = _useState110[0],
+    setNewTypeText = _useState110[1];
+  // Subjects card (Uni tab)
+  var _useState111 = useState(false),
+    _useState112 = _slicedToArray(_useState111, 2),
+    showSubjects = _useState112[0],
+    setShowSubjects = _useState112[1];
+  var _useState113 = useState(null),
+    _useState114 = _slicedToArray(_useState113, 2),
+    editSubjCode = _useState114[0],
+    setEditSubjCode = _useState114[1];
+  var _useState115 = useState({
+      code: "",
+      name: "",
+      color: "#FF9FFC"
+    }),
+    _useState116 = _slicedToArray(_useState115, 2),
+    subjForm = _useState116[0],
+    setSubjForm = _useState116[1];
+  var _useState117 = useState(function () {
       try {
         var x = localStorage.getItem('__gcal_excluded__');
         return x ? JSON.parse(x) : [];
@@ -3875,9 +4010,9 @@ function App() {
         return [];
       }
     }),
-    _useState108 = _slicedToArray(_useState107, 2),
-    gcalExcludedIds = _useState108[0],
-    setGcalExcludedIds = _useState108[1];
+    _useState118 = _slicedToArray(_useState117, 2),
+    gcalExcludedIds = _useState118[0],
+    setGcalExcludedIds = _useState118[1];
 
   // Call this anywhere in App to show a brief auto-dismissing notification.
   // Child components can call window.showToast() which is wired up below.
@@ -4317,6 +4452,27 @@ function App() {
     });
   }
   // Assessment helpers
+  // ── User-defined subjects & assessment types (were static in data.js) ──────
+  var subjectDefs = data.uni && data.uni.subjectDefs || [];
+  var SUBJ = function () {
+    var o = {};
+    subjectDefs.forEach(function (s) {
+      if (s.code) o[s.code] = s.name || s.code;
+    });
+    return o;
+  }();
+  var SCOL = function () {
+    var o = {};
+    subjectDefs.forEach(function (s) {
+      if (s.code) o[s.code] = s.color || T.accent;
+    });
+    return o;
+  }();
+  var BUILTIN_TYPES = ["SUBMISSION", "IN-CLASS", "EXAM"];
+  var typeDefs = data.uni && data.uni.typeDefs || [];
+  var ALL_TYPES = BUILTIN_TYPES.concat(typeDefs.filter(function (t) {
+    return BUILTIN_TYPES.indexOf(t) === -1;
+  }));
   function typeBadge(type) {
     if (type === "IN-CLASS") return {
       label: "IN-CLASS",
@@ -4335,6 +4491,13 @@ function App() {
       bg: "rgba(255,159,252,0.12)",
       color: "#ffb0f5",
       border: "rgba(255,159,252,0.28)"
+    };
+    // Custom types keep their own label rather than collapsing to "ASSESSMENT"
+    if (type) return {
+      label: String(type).toUpperCase(),
+      bg: "rgba(179,172,255,0.12)",
+      color: "#c9c3ff",
+      border: "rgba(179,172,255,0.30)"
     };
     return {
       label: "ASSESSMENT",
@@ -4466,6 +4629,81 @@ function App() {
       });
     });
   }
+  function addSubject(code, name, color) {
+    var c = String(code || "").trim();
+    if (!c) return false;
+    var dup = false;
+    setData(function (p) {
+      var defs = p.uni.subjectDefs || [];
+      if (defs.some(function (s) {
+        return s.code.toLowerCase() === c.toLowerCase();
+      })) {
+        dup = true;
+        return p;
+      }
+      trk("uni.subject_add");
+      return _objectSpread(_objectSpread({}, p), {}, {
+        uni: _objectSpread(_objectSpread({}, p.uni), {}, {
+          subjectDefs: defs.concat([{
+            code: c,
+            name: (name || "").trim() || c,
+            color: color || T.accent
+          }])
+        })
+      });
+    });
+    return !dup;
+  }
+  function updateSubject(code, patch) {
+    setData(function (p) {
+      return _objectSpread(_objectSpread({}, p), {}, {
+        uni: _objectSpread(_objectSpread({}, p.uni), {}, {
+          subjectDefs: (p.uni.subjectDefs || []).map(function (s) {
+            return s.code === code ? _objectSpread(_objectSpread({}, s), patch) : s;
+          })
+        })
+      });
+    });
+  }
+  // Assessments keep their subject string, so deleting a subject just drops its colour.
+  function deleteSubject(code) {
+    trk("uni.subject_delete");
+    setData(function (p) {
+      return _objectSpread(_objectSpread({}, p), {}, {
+        uni: _objectSpread(_objectSpread({}, p.uni), {}, {
+          subjectDefs: (p.uni.subjectDefs || []).filter(function (s) {
+            return s.code !== code;
+          })
+        })
+      });
+    });
+  }
+  function addTypeDef(t) {
+    var v = String(t || "").trim().toUpperCase();
+    if (!v) return "";
+    setData(function (p) {
+      var td = p.uni.typeDefs || [];
+      if (BUILTIN_TYPES.indexOf(v) !== -1 || td.indexOf(v) !== -1) return p;
+      trk("uni.type_add");
+      return _objectSpread(_objectSpread({}, p), {}, {
+        uni: _objectSpread(_objectSpread({}, p.uni), {}, {
+          typeDefs: td.concat([v])
+        })
+      });
+    });
+    return v;
+  }
+  function deleteTypeDef(t) {
+    setData(function (p) {
+      return _objectSpread(_objectSpread({}, p), {}, {
+        uni: _objectSpread(_objectSpread({}, p.uni), {}, {
+          typeDefs: (p.uni.typeDefs || []).filter(function (x) {
+            return x !== t;
+          })
+        })
+      });
+    });
+  }
   function addAssessment() {
     if (!addAssessForm.name || !addAssessForm.date) return;
     var na = {
@@ -4520,7 +4758,7 @@ function App() {
             setGeminiLoading(true);
             setGeminiPreview(null);
             _context2.prev = 9;
-            prompt = "Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: " + syllabusStart + "\nWeek 1 = week of " + syllabusStart + "\nToday: " + todayStr() + "\n\nSubjects (use exact keys): " + (Object.keys(SUBJECTS).join(", ") || "invent short subject codes (e.g. ACC1) and reuse them consistently") + "\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n" + syllabusText;
+            prompt = "Parse this university syllabus. Extract ONLY formal graded assessments (NOT quizzes, NOT self-testing exercises, NOT review questions, NOT resubmissions).\n\nSemester starts: " + syllabusStart + "\nWeek 1 = week of " + syllabusStart + "\nToday: " + todayStr() + "\n\nSubjects (use exact keys): " + (Object.keys(SUBJ).join(", ") || "invent short subject codes (e.g. ACC1) and reuse them consistently") + "\n\nFor each assessment:\n- subject: one of the exact keys above\n- name: short descriptive name\n- type: IN-CLASS (supervised/in-class) | SUBMISSION (online submission/assignment) | EXAM\n- date: YYYY-MM-DD calculated from week number and semester start\n- done: false\n- id: short unique slug like 'wiab-at1'\n\nReturn ONLY a raw JSON array. No markdown, no explanation.\n\nSyllabus:\n" + syllabusText;
             _context2.next = 13;
             return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key, {
               method: "POST",
@@ -4853,7 +5091,7 @@ function App() {
     return ev.calColor || "#4285F4";
   }
   function evLabel(ev) {
-    var keys = Object.keys(SUBJECTS);
+    var keys = Object.keys(SUBJ);
     var match = keys.find(function (k) {
       return ev.title && ev.title.toUpperCase().includes(k.toUpperCase());
     });
@@ -6431,7 +6669,7 @@ function App() {
     }
   }, "All clear \u2713") : upcoming.map(function (a) {
     var days = daysBetween(a.date);
-    var col = SC[a.subject] || T.accent;
+    var col = SCOL[a.subject] || T.accent;
     var dayLabel = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days <= 13 ? WX_DAYS[new Date(a.date + "T00:00").getDay()] + " · " + days + " days" : fmtDate(a.date);
     return /*#__PURE__*/React.createElement("div", {
       key: a.id,
@@ -6787,6 +7025,337 @@ function App() {
       return a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || "");
     });
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      className: "card-rim",
+      style: card()
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: sT
+    }, "Subjects"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 10,
+        color: T.text3,
+        marginTop: 2
+      }
+    }, subjectDefs.length === 0 ? "None yet — add your units to colour-code everything" : subjectDefs.length + (subjectDefs.length === 1 ? " subject" : " subjects"))), /*#__PURE__*/React.createElement("button", {
+      style: editPill,
+      onClick: function onClick() {
+        setShowSubjects(function (v) {
+          return !v;
+        });
+      }
+    }, showSubjects ? "Hide ▲" : subjectDefs.length === 0 ? "Add ▼" : "Manage ▼")), !showSubjects && subjectDefs.length > 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 6,
+        marginTop: 12
+      }
+    }, subjectDefs.map(function (s) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: s.code,
+        title: s.name,
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          padding: "4px 10px",
+          borderRadius: 999,
+          background: "rgba(255,255,255,0.04)",
+          border: "0.5px solid " + s.color + "55"
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          background: s.color,
+          boxShadow: "0 0 7px " + s.color
+        }
+      }), /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontSize: 11,
+          fontWeight: 600,
+          color: T.text2
+        }
+      }, s.code));
+    })), showSubjects && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 14
+      }
+    }, subjectDefs.map(function (s) {
+      var isEd = editSubjCode === s.code;
+      return /*#__PURE__*/React.createElement("div", {
+        key: s.code,
+        style: {
+          padding: "9px 11px",
+          borderRadius: 10,
+          background: T.bg3,
+          border: "0.5px solid " + (isEd ? s.color + "66" : T.border),
+          marginBottom: 6
+        }
+      }, isEd ? /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          flexDirection: "column",
+          gap: 6
+        }
+      }, /*#__PURE__*/React.createElement("input", {
+        style: _objectSpread(_objectSpread({}, inp), {}, {
+          padding: "7px 10px",
+          fontSize: 12
+        }),
+        placeholder: "Full subject name",
+        value: s.name,
+        onChange: function onChange(ev) {
+          updateSubject(s.code, {
+            name: ev.target.value
+          });
+        }
+      }), /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 5
+        }
+      }, SUBJ_SWATCHES.map(function (c) {
+        return /*#__PURE__*/React.createElement("button", {
+          key: c,
+          title: c,
+          onClick: function onClick() {
+            updateSubject(s.code, {
+              color: c
+            });
+          },
+          style: {
+            width: 20,
+            height: 20,
+            borderRadius: "50%",
+            background: c,
+            cursor: "pointer",
+            border: s.color === c ? "2px solid #fff" : "1px solid rgba(255,255,255,0.18)",
+            boxShadow: s.color === c ? "0 0 9px " + c : "none",
+            padding: 0
+          }
+        });
+      })), /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          gap: 6
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        style: _objectSpread(_objectSpread({}, editPill), {}, {
+          flex: 1,
+          justifyContent: "center"
+        }),
+        onClick: function onClick() {
+          setEditSubjCode(null);
+        }
+      }, "Done"), /*#__PURE__*/React.createElement("button", {
+        style: _objectSpread(_objectSpread({}, editPill), {}, {
+          color: T.danger,
+          border: "1px solid rgba(255,107,107,0.35)"
+        }),
+        onClick: function onClick() {
+          deleteSubject(s.code);
+          setEditSubjCode(null);
+        }
+      }, "Delete"))) : /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 9,
+          cursor: "pointer"
+        },
+        onClick: function onClick() {
+          setEditSubjCode(s.code);
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 8,
+          height: 8,
+          borderRadius: "50%",
+          background: s.color,
+          boxShadow: "0 0 7px " + s.color,
+          flexShrink: 0
+        }
+      }), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 12,
+          fontWeight: 700,
+          color: T.text,
+          flexShrink: 0
+        }
+      }, s.code), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: T.text3,
+          flex: 1,
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap"
+        }
+      }, s.name), /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontSize: 10,
+          color: T.text3,
+          flexShrink: 0
+        }
+      }, "Edit")));
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "10px 11px",
+        borderRadius: 10,
+        background: "rgba(255,159,252,0.05)",
+        border: "0.5px dashed rgba(255,159,252,0.3)",
+        marginTop: subjectDefs.length ? 8 : 0
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 6,
+        marginBottom: 7
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      style: _objectSpread(_objectSpread({}, inp), {}, {
+        padding: "7px 10px",
+        fontSize: 12,
+        flex: "0 0 34%"
+      }),
+      placeholder: "Code",
+      value: subjForm.code,
+      onChange: function onChange(ev) {
+        setSubjForm(function (f) {
+          return _objectSpread(_objectSpread({}, f), {}, {
+            code: ev.target.value
+          });
+        });
+      }
+    }), /*#__PURE__*/React.createElement("input", {
+      style: _objectSpread(_objectSpread({}, inp), {}, {
+        padding: "7px 10px",
+        fontSize: 12,
+        flex: 1,
+        minWidth: 0
+      }),
+      placeholder: "Full name",
+      value: subjForm.name,
+      onChange: function onChange(ev) {
+        setSubjForm(function (f) {
+          return _objectSpread(_objectSpread({}, f), {}, {
+            name: ev.target.value
+          });
+        });
+      }
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 5,
+        marginBottom: 8
+      }
+    }, SUBJ_SWATCHES.map(function (c) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: c,
+        title: c,
+        onClick: function onClick() {
+          setSubjForm(function (f) {
+            return _objectSpread(_objectSpread({}, f), {}, {
+              color: c
+            });
+          });
+        },
+        style: {
+          width: 20,
+          height: 20,
+          borderRadius: "50%",
+          background: c,
+          cursor: "pointer",
+          border: subjForm.color === c ? "2px solid #fff" : "1px solid rgba(255,255,255,0.18)",
+          boxShadow: subjForm.color === c ? "0 0 9px " + c : "none",
+          padding: 0
+        }
+      });
+    })), /*#__PURE__*/React.createElement("button", {
+      style: _objectSpread(_objectSpread({}, btnGlassP), {}, {
+        width: "100%",
+        justifyContent: "center",
+        padding: "8px 10px",
+        opacity: subjForm.code.trim() ? 1 : 0.45
+      }),
+      onClick: function onClick() {
+        if (!subjForm.code.trim()) return;
+        if (addSubject(subjForm.code, subjForm.name, subjForm.color)) {
+          setSubjForm({
+            code: "",
+            name: "",
+            color: SUBJ_SWATCHES[(subjectDefs.length + 1) % SUBJ_SWATCHES.length]
+          });
+        } else if (window.showToast) {
+          showToast("That subject code already exists", "error");
+        }
+      }
+    }, "+ Add subject")), typeDefs.length > 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 14,
+        paddingTop: 12,
+        borderTop: "0.5px solid " + T.border
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 9.5,
+        fontWeight: 700,
+        color: T.text3,
+        textTransform: "uppercase",
+        letterSpacing: "0.06em",
+        marginBottom: 7
+      }
+    }, "Your assessment types"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 6
+      }
+    }, typeDefs.map(function (t) {
+      return /*#__PURE__*/React.createElement("div", {
+        key: t,
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          padding: "3px 7px 3px 9px",
+          borderRadius: 999,
+          background: "rgba(179,172,255,0.10)",
+          border: "0.5px solid rgba(179,172,255,0.28)"
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontSize: 10,
+          fontWeight: 700,
+          color: "#c9c3ff",
+          letterSpacing: "0.03em"
+        }
+      }, t), /*#__PURE__*/React.createElement("button", {
+        title: "Remove " + t,
+        onClick: function onClick() {
+          deleteTypeDef(t);
+        },
+        style: {
+          background: "none",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          color: T.text3,
+          fontSize: 11,
+          lineHeight: 1
+        }
+      }, "\u2715"));
+    }))))), /*#__PURE__*/React.createElement("div", {
       className: "card-rim",
       ref: glassAttach,
       style: card()
@@ -8179,7 +8748,7 @@ function App() {
         });
       });
     }
-  }, Object.keys(SUBJECTS).map(function (s) {
+  }, Object.keys(SUBJ).map(function (s) {
     return /*#__PURE__*/React.createElement("option", {
       key: s,
       value: s
@@ -8215,11 +8784,17 @@ function App() {
     style: _objectSpread(_objectSpread({}, inp), {}, {
       padding: "9px 11px"
     }),
-    value: addAssessForm.type,
+    value: newTypeOpen ? "__new__" : addAssessForm.type,
     onChange: function onChange(ev) {
+      var v = ev.target.value;
+      if (v === "__new__") {
+        setNewTypeOpen(true);
+        return;
+      }
+      setNewTypeOpen(false);
       setAddAssessForm(function (f) {
         return _objectSpread(_objectSpread({}, f), {}, {
-          type: ev.target.value
+          type: v
         });
       });
     }
@@ -8229,7 +8804,64 @@ function App() {
     value: "IN-CLASS"
   }, "In-Class / Supervised"), /*#__PURE__*/React.createElement("option", {
     value: "EXAM"
-  }, "Exam"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }, "Exam"), typeDefs.filter(function (t) {
+    return BUILTIN_TYPES.indexOf(t) === -1;
+  }).map(function (t) {
+    return /*#__PURE__*/React.createElement("option", {
+      key: t,
+      value: t
+    }, t.charAt(0) + t.slice(1).toLowerCase());
+  }), /*#__PURE__*/React.createElement("option", {
+    value: "__new__"
+  }, "+ New type\u2026")), newTypeOpen && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 6,
+      marginTop: 6
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    autoFocus: true,
+    style: _objectSpread(_objectSpread({}, inp), {}, {
+      padding: "8px 11px"
+    }),
+    placeholder: "e.g. Presentation",
+    value: newTypeText,
+    onChange: function onChange(ev) {
+      setNewTypeText(ev.target.value);
+    },
+    onKeyDown: function onKeyDown(ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        var v = addTypeDef(newTypeText);
+        if (v) {
+          setAddAssessForm(function (f) {
+            return _objectSpread(_objectSpread({}, f), {}, {
+              type: v
+            });
+          });
+          setNewTypeText("");
+          setNewTypeOpen(false);
+        }
+      }
+    }
+  }), /*#__PURE__*/React.createElement("button", {
+    style: _objectSpread(_objectSpread({}, btnGlassP), {}, {
+      padding: "8px 14px",
+      flexShrink: 0
+    }),
+    onClick: function onClick() {
+      var v = addTypeDef(newTypeText);
+      if (v) {
+        setAddAssessForm(function (f) {
+          return _objectSpread(_objectSpread({}, f), {}, {
+            type: v
+          });
+        });
+        setNewTypeText("");
+        setNewTypeOpen(false);
+      }
+    }
+  }, "Save"))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
       color: T.text2,
